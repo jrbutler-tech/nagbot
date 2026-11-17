@@ -9,7 +9,8 @@ from datetime import datetime
 
 import rumps
 
-from nagbot import POLL_SECONDS, TARGET, Mode, Nagbot
+from nagbot import POLL_SECONDS, TARGET, Mode, Nagbot, notify
+from nagbot_brain import handle_reply
 
 # What the menu bar shows for each mode. Swap in any emoji or short text you like.
 ICONS = {
@@ -22,7 +23,8 @@ ICONS = {
 
 class NagbotMenu(rumps.App):
     def __init__(self):
-        super().__init__("Nagbot", title=ICONS[Mode.OFF], quit_button="Quit Nagbot")
+        super().__init__(
+            "Nagbot", title=ICONS[Mode.OFF], quit_button="Quit Nagbot")
         self.bot = Nagbot(TARGET)
 
         # A menu item with no callback is greyed out, so this works as a read-only status line.
@@ -31,12 +33,18 @@ class NagbotMenu(rumps.App):
         self.break_menu = rumps.MenuItem("Take a break")
         for minutes in (15, 30):
             self.break_menu.add(
-                rumps.MenuItem(f"{minutes} minutes", callback=self._break_callback(minutes))
+                rumps.MenuItem(f"{minutes} minutes",
+                               callback=self._break_callback(minutes))
             )
-        self.break_menu.add(rumps.MenuItem("Custom...", callback=self.on_custom_break))
+        self.break_menu.add(rumps.MenuItem(
+            "Custom...", callback=self.on_custom_break))
 
-        self.back_item = rumps.MenuItem("I'm back")  # greyed out until you're on a break
-        self.switch_item = rumps.MenuItem("Switch file...", callback=self.on_switch)
+        # greyed out until you're on a break
+        self.back_item = rumps.MenuItem("I'm back")
+        self.switch_item = rumps.MenuItem(
+            "Switch file...", callback=self.on_switch)
+        self.reply_item = rumps.MenuItem(
+            "Reply to Nagbot...", callback=self.on_reply)
 
         self.menu = [
             self.status_item,
@@ -44,6 +52,8 @@ class NagbotMenu(rumps.App):
             self.break_menu,
             self.back_item,
             self.switch_item,
+            None,
+            self.reply_item,
         ]
 
         # The same heartbeat your terminal version had, now driven by a timer.
@@ -57,7 +67,8 @@ class NagbotMenu(rumps.App):
         self.title = ICONS[bot.mode]
         self.status_item.title = bot.status()
         # "I'm back" only makes sense during a break.
-        self.back_item.set_callback(self.on_back if bot.mode == Mode.BREAK else None)
+        self.back_item.set_callback(
+            self.on_back if bot.mode == Mode.BREAK else None)
 
     def on_tick(self, _sender) -> None:
         self.bot.tick(datetime.now())
@@ -88,10 +99,27 @@ class NagbotMenu(rumps.App):
         self.bot.cut_break_short(datetime.now())
         self.refresh()
 
+    def ask_text(self, prompt: str, title: str, default: str = "") -> str | None:
+        script = (
+            f'text returned of (display dialog "{prompt}" default answer "{default}" '
+            f'with title "{title}" buttons {{"Cancel", "Send"}} default button "Send")'
+        )
+        result = subprocess.run(
+            ["osascript", "-e", script], capture_output=True, text=True)
+        return result.stdout.strip() if result.returncode == 0 else None  # None means Cancel
+
+    def on_reply(self, _sender) -> None:
+        text = self.ask_text("Tell Nagbot what's going on:", "Reply to Nagbot")
+        if text:
+            message = handle_reply(text, self.bot)
+            notify(message)
+            self.refresh()
+
     def on_switch(self, _sender) -> None:
         # The native macOS file picker, so you never type a path.
         result = subprocess.run(
-            ["osascript", "-e", 'POSIX path of (choose file with prompt "Which file are you working on?")'],
+            ["osascript", "-e",
+                'POSIX path of (choose file with prompt "Which file are you working on?")'],
             capture_output=True,
             text=True,
         )
