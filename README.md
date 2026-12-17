@@ -64,7 +64,7 @@ Each task has a name and, optionally, a file to watch. I never type a path.
 
 ### How file search works
 
-Each cloud folder is searched on its own: first with Spotlight (`mdfind -onlyin <that cloud's folder>`), then, if that finds nothing, by walking the folder with a depth and time limit. Results are filtered so the file name really contains what I typed, hidden folders are skipped, and paths are kept exactly as found (real folders can end with a space, and real files can start with one).
+Each cloud folder is searched on its own: first with Spotlight (`mdfind -onlyin <that cloud's folder>`), then, if that finds nothing, by walking the folder with a depth and time limit. What I type is treated as separate words: a file matches if its name contains every word, in any order, ignoring case, with underscores and hyphens counted as spaces (so `hw1 practice` finds `HW1_Practice.pdf`). Hidden folders are skipped, and paths are kept exactly as found (real folders can end with a space, and real files can start with one).
 
 Searching `~/Library/CloudStorage` as a whole was unreliable in testing. Searching each cloud's own folder (for Google Drive, the `My Drive` folder) worked.
 

@@ -15,6 +15,9 @@ import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import file_finder
 
 PAGE = Path(__file__).with_name("dashboard.html")
 PORT = 8765
@@ -78,8 +81,14 @@ def make_handler(app):
                                "(next to dashboard.py), then reload this page.")
                     return self._send(500, message.encode(), "text/plain; charset=utf-8")
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
-            if self.path == "/api/state":
+            url = urlsplit(self.path)
+            if url.path == "/api/state":
                 return self._send(200, app.snapshot())
+            if url.path == "/api/find":
+                query = parse_qs(url.query).get("q", [""])[0]
+                matches = file_finder.find_files(
+                    query)   # no app lock: can be slow
+                return self._send(200, {"matches": [m.to_dict() for m in matches]})
             self._send(404, {"error": "Not found."})
 
         # ---- POST ----
@@ -88,7 +97,7 @@ def make_handler(app):
                 return self._send(403, {"error": "Forbidden."})
             try:
                 message = self._route(self._body())
-            except BadRequest as err:
+            except (BadRequest, ValueError) as err:
                 return self._send(400, {"error": str(err)})
             if message is None:
                 return self._send(404, {"error": "Not found."})
@@ -119,7 +128,10 @@ def make_handler(app):
                 if len(title) > 200:
                     raise BadRequest(
                         "Keep the task name under 200 characters.")
-                return app.add_task(title, now)
+                path = body.get("path")
+                if path is not None and (not isinstance(path, str) or len(path) > 1000):
+                    raise BadRequest("That file path isn't valid.")
+                return app.add_task(title, now, path)
             match = re.fullmatch(r"/api/tasks/(\d+)/done", path)
             if match:
                 return app.complete_task(int(match.group(1)), now)
