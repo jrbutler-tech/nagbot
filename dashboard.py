@@ -1,0 +1,142 @@
+"""Nagbot dashboard: a tiny local web server that serves dashboard.html and a
+JSON API on top of NagbotApp.
+
+    start(app) -> "http://127.0.0.1:8765"
+
+Safety: it only listens on 127.0.0.1, it checks the Host header (blocks DNS
+rebinding), and every POST must carry an X-Nagbot header. A web page on
+another site can't add that header without a CORS preflight, which this
+server never approves, so other sites can't control your sessions.
+"""
+
+import json
+import re
+import threading
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+PAGE = Path(__file__).with_name("dashboard.html")
+PORT = 8765
+MAX_BODY = 10_000
+
+
+class BadRequest(Exception):
+    pass
+
+
+def _minutes(body: dict, key: str = "minutes", required: bool = True):
+    value = body.get(key)
+    if value is None and not required:
+        return None
+    if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 240:
+        raise BadRequest("Minutes must be a whole number from 1 to 240.")
+    return value
+
+
+def make_handler(app):
+    class Handler(BaseHTTPRequestHandler):
+        # ---- plumbing ----
+        def log_message(self, *args):
+            pass  # keep the terminal quiet
+
+        def _host_ok(self) -> bool:
+            port = self.server.server_address[1]
+            return self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+
+        def _send(self, status: int, payload, content_type="application/json"):
+            data = (payload if isinstance(payload, bytes)
+                    else json.dumps(payload).encode())
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _body(self) -> dict:
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > MAX_BODY:
+                raise BadRequest("Request too large.")
+            if length == 0:
+                return {}
+            try:
+                body = json.loads(self.rfile.read(length))
+            except ValueError:
+                raise BadRequest("Couldn't read that request.")
+            if not isinstance(body, dict):
+                raise BadRequest("Couldn't read that request.")
+            return body
+
+        # ---- GET ----
+        def do_GET(self):
+            if not self._host_ok():
+                return self._send(403, {"error": "Forbidden."})
+            if self.path in ("/", "/index.html"):
+                if not PAGE.exists():
+                    message = (f"dashboard.html is missing. Put it in {PAGE.parent} "
+                               "(next to dashboard.py), then reload this page.")
+                    return self._send(500, message.encode(), "text/plain; charset=utf-8")
+                return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            if self.path == "/api/state":
+                return self._send(200, app.snapshot())
+            self._send(404, {"error": "Not found."})
+
+        # ---- POST ----
+        def do_POST(self):
+            if not self._host_ok() or self.headers.get("X-Nagbot") != "1":
+                return self._send(403, {"error": "Forbidden."})
+            try:
+                message = self._route(self._body())
+            except BadRequest as err:
+                return self._send(400, {"error": str(err)})
+            if message is None:
+                return self._send(404, {"error": "Not found."})
+            self._send(200, {"message": message, "state": app.snapshot()})
+
+        def _route(self, body: dict):
+            now = datetime.now()
+            path = self.path
+
+            if path == "/api/work":
+                return app.work_now(_minutes(body, required=False), now)
+            if path == "/api/stop":
+                return app.stop_session(now)
+            if path == "/api/break":
+                return app.take_break(_minutes(body), now)
+            if path == "/api/back":
+                return app.back(now)
+            if path == "/api/weekly":
+                hours = body.get("hours")
+                if (not isinstance(hours, (int, float)) or isinstance(hours, bool)
+                        or not 0 < hours <= 100):
+                    raise BadRequest("Weekly hours must be between 0 and 100.")
+                return app.set_weekly_hours(float(hours), now)
+            if path == "/api/tasks":
+                title = body.get("title")
+                if not isinstance(title, str) or not title.strip():
+                    raise BadRequest("A task needs a name.")
+                if len(title) > 200:
+                    raise BadRequest(
+                        "Keep the task name under 200 characters.")
+                return app.add_task(title, now)
+            match = re.fullmatch(r"/api/tasks/(\d+)/done", path)
+            if match:
+                return app.complete_task(int(match.group(1)), now)
+            return None
+
+    return Handler
+
+
+def start(app, port: int = PORT) -> str:
+    """Start the server on a background thread. Returns the dashboard URL."""
+    if not PAGE.exists():
+        print(f"[Nagbot] Warning: {PAGE} not found. The dashboard will be blank "
+              "until dashboard.html is in the same folder as dashboard.py.")
+    handler = make_handler(app)
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    except OSError:  # port taken: let the OS pick another
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{server.server_address[1]}"

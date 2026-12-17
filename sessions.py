@@ -43,6 +43,7 @@ class Task:
     predicted_high: float | None = None
     reported: float | None = None        # hours, what the user says it took
     observed_minutes: float = 0.0        # time blocks where progress was seen
+    path: str | None = None              # the file Nagbot watches for this task
 
 
 @dataclass
@@ -101,9 +102,10 @@ class Ledger:
 
     # ---- tasks ----
     def add_task(self, title: str, now: datetime,
-                 predicted: tuple[float, float] | None = None) -> Task:
+                 predicted: tuple[float, float] | None = None,
+                 path: str | None = None) -> Task:
         task = Task(id=max((t.id for t in self.tasks), default=0) + 1,
-                    title=title, created=now.isoformat())
+                    title=title, created=now.isoformat(), path=path)
         if predicted:
             task.predicted_low, task.predicted_high = predicted
         self.tasks.append(task)
@@ -139,14 +141,24 @@ class Ledger:
         self.save()
         return session
 
-    def add_progress(self, session_id: int, minutes: float) -> None:
-        """Call when a check sees progress: credits that block of time."""
+    def add_progress(self, session_id: int, minutes: float,
+                     task_id: int | None = None) -> None:
+        """Call when a check sees progress: credits that block of time.
+
+        With a task id, the time goes to that task. Without one, it is spread
+        across the session's tasks.
+        """
         session = next(s for s in self.sessions if s.id == session_id)
         session.observed_minutes += minutes
-        # spread it across the session's tasks so each task has observed time
-        for tid in session.task_ids:
-            self.get_task(tid).observed_minutes += minutes / \
-                len(session.task_ids)
+        task = next((t for t in self.tasks if t.id == task_id), None)
+        if task is not None:
+            task.observed_minutes += minutes
+            if task.id not in session.task_ids:
+                session.task_ids.append(task.id)
+        else:
+            for tid in session.task_ids:
+                self.get_task(tid).observed_minutes += minutes / \
+                    len(session.task_ids)
         self.save()
 
     def end_session(self, session_id: int, now: datetime) -> Session:
@@ -230,9 +242,12 @@ class Ledger:
                 extra_high += hi - already
         return (observed + extra_low, observed + extra_high)
 
+    def done_this_week(self, day: date) -> list[Task]:
+        return [t for t in self.tasks
+                if t.status == "done" and self._in_week(t.done_at, day)]
+
     def tasks_done_this_week(self, day: date) -> int:
-        return sum(1 for t in self.tasks
-                   if t.status == "done" and self._in_week(t.done_at, day))
+        return len(self.done_this_week(day))
 
     def hours_remaining(self, day: date) -> float:
         """Weekly hours still to go, planned against the low end of credit."""

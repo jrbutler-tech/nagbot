@@ -56,8 +56,13 @@ class Nagbot:
         self.session_end = None   # when the current session runs out
         self.last_credit = None   # last time progress was credited
         self.task_name = None
+        # Files to watch, one per task: task id -> (label, path). If it is
+        # empty, Nagbot falls back to `target`. `focus` is the task being
+        # worked on right now, which is checked first.
+        self.watched: dict[int, tuple[str, Path]] = {}
+        self.focus: int | None = None
         # Hooks the app can set. Both are optional.
-        self.on_progress = None       # called with minutes of observed progress
+        self.on_progress = None       # called with (minutes, task id or None)
         self.on_session_end = None    # called with `now` when the session runs out
         self.lock = threading.Lock()
 
@@ -69,10 +74,61 @@ class Nagbot:
         except FileNotFoundError:
             return None
 
-    def progressed_since_anchor(self) -> bool:
-        """Checks if folder's version history changed"""
-        changed = self.last_change()
-        return changed is not None and changed >= self.anchor
+    @staticmethod
+    def _mtime(path: Path) -> datetime | None:
+        try:
+            return datetime.fromtimestamp(path.stat().st_mtime)
+        except OSError:
+            return None
+
+    def check_progress(self) -> tuple[int | None, datetime] | None:
+        """Did any watched file change since the anchor?
+
+        Returns (task id, time of the newest change), or None if every file
+        is silent. The task id is the focus task's if that file changed,
+        otherwise whichever changed most recently (None when falling back to
+        the single `target` file). The strict `>` matters: with `>=`, the
+        change that moved the anchor would count as new progress forever.
+        """
+        if not self.watched:
+            changed = self.last_change()
+            if changed is not None and changed > self.anchor:
+                return (None, changed)
+            return None
+
+        changes = {}
+        for task_id, (_label, path) in self.watched.items():
+            modified = self._mtime(path)
+            if modified is not None and modified > self.anchor:
+                changes[task_id] = modified
+        if not changes:
+            return None
+        who = (self.focus if self.focus in changes
+               else max(changes, key=changes.get))
+        return (who, max(changes.values()))
+
+    def set_watched(self, watched: dict[int, tuple[str, Path]]) -> None:
+        """Replace the watched files. Keeps the focus if it is still watched;
+        otherwise guesses the focus is the file touched most recently."""
+        with self.lock:
+            self.watched = dict(watched)
+            if self.focus not in self.watched:
+                times = {tid: self._mtime(path)
+                         for tid, (_l, path) in self.watched.items()}
+                times = {tid: m for tid, m in times.items() if m is not None}
+                self.focus = (max(times, key=times.get) if times
+                              else next(iter(self.watched), None))
+
+    def _label(self, task_id: int | None) -> str:
+        if task_id in self.watched:
+            return self.watched[task_id][0]
+        return self.target.stem
+
+    def _follow(self, task_id: int | None) -> None:
+        """If work moved to a different task's file, the focus follows it."""
+        if task_id is not None and task_id != self.focus:
+            self.focus = task_id
+            notify(f"Looks like you're on {self._label(task_id)} now.")
 
     # ---- mode changes ----
     def _enter_working(self, now: datetime, first_check_in: int) -> None:
@@ -119,20 +175,24 @@ class Nagbot:
             return False
 
         if self.mode == Mode.WORKING:
-            if self.progressed_since_anchor():
+            hit = self.check_progress()
+            if hit:
+                task_id, changed_at = hit
                 # Credit the time since the last credit, capped at one
                 # interval so a sleeping laptop can't inflate the total.
                 if self.on_progress:
                     minutes = (now - self.last_credit).total_seconds() / 60
-                    self.on_progress(min(minutes, LADDER[0]))
+                    self.on_progress(min(minutes, LADDER[0]), task_id)
+                self._follow(task_id)
                 self.last_credit = now
                 # Evidence of work: move the anchor up and reset the ladder.
-                self.anchor = self.last_change()
+                self.anchor = changed_at
                 self.step = 0
                 self.next_check = now + timedelta(minutes=LADDER[0])
             else:
                 self.step = min(self.step + 1, len(LADDER) - 1)
-                notify(f"Quiet for a while. Still on {self.target.stem}?")
+                notify(
+                    f"Quiet for a while. Still on {self._label(self.focus)}?")
                 if self.step == len(LADDER) - 1:
                     self._enter_nagging(anchor=self.anchor)
                     self.next_check = now + timedelta(minutes=NAG_INTERVAL)
@@ -141,9 +201,11 @@ class Nagbot:
                         timedelta(minutes=LADDER[self.step])
 
         elif self.mode == Mode.NAGGING:
-            if self.progressed_since_anchor():
-                self._enter_working(self.last_change(),
-                                    first_check_in=LADDER[0])
+            hit = self.check_progress()
+            if hit:
+                task_id, changed_at = hit
+                self._follow(task_id)
+                self._enter_working(changed_at, first_check_in=LADDER[0])
                 self.next_check = now + timedelta(minutes=LADDER[0])
                 notify("Nice, I see progress. Back to normal checks.")
             else:
@@ -207,8 +269,9 @@ class Nagbot:
         changed_txt = f"{changed:%H:%M}" if changed else "file not found"
         nxt = f"{self.next_check:%H:%M}" if self.next_check else "-"
         until = f"{self.session_end:%H:%M}" if self.session_end else "-"
+        on = f" | on={self._label(self.focus)}" if self.watched else ""
         return (f"mode={self.mode.value} | last change={changed_txt} | "
-                f"next check={nxt} | session until={until}")
+                f"next check={nxt} | session until={until}{on}")
 
 
 def command_loop(bot: Nagbot) -> None:

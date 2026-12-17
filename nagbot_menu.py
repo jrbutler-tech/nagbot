@@ -4,11 +4,16 @@ Setup:  pip3 install rumps
 Run:    python3 nagbot_menu.py     (keep it in the same folder as the other nagbot files)
 """
 
+import importlib.util
 import subprocess
+import sys
+import webbrowser
 from datetime import datetime
+from pathlib import Path
 
 import rumps
 
+import dashboard
 from nagbot import POLL_SECONDS, TARGET, Mode, notify
 from nagbot_app import CONTINUE_MINUTES, NagbotApp
 
@@ -28,10 +33,14 @@ class NagbotMenu(rumps.App):
         # The one shared brain. The menu never touches the bot or ledger directly.
         self.core = NagbotApp(TARGET)
         self.core.ask_continue = self.ask_continue
+        self.window_status = None
+        self.dashboard_url = dashboard.start(self.core)
 
         # A menu item with no callback is greyed out, so this works as a read-only status line.
         self.status_item = rumps.MenuItem("Starting...")
 
+        self.dashboard_item = rumps.MenuItem(
+            "Open dashboard", callback=self.on_open_dashboard)
         self.work_item = rumps.MenuItem("Work now", callback=self.on_work_now)
         self.work_timer_item = rumps.MenuItem(
             "Work now (set timer)...", callback=self.on_work_timer)
@@ -58,6 +67,7 @@ class NagbotMenu(rumps.App):
 
         self.menu = [
             self.status_item,
+            self.dashboard_item,
             None,  # separator line
             self.work_item,
             self.work_timer_item,
@@ -79,7 +89,10 @@ class NagbotMenu(rumps.App):
     # ---- keep the menu in sync with the bot's mode ----
     def refresh(self) -> None:
         bot = self.core.bot
-        self.title = ICONS[bot.mode]
+        # Show the minutes left next to the icon while a session is running.
+        left = self.core.minutes_left(datetime.now())
+        self.title = ICONS[bot.mode] + \
+            (f" {left}m" if left is not None else "")
         self.status_item.title = self.core.status_line(datetime.now())
         # "I'm back" only makes sense during a break.
         self.back_item.set_callback(
@@ -95,6 +108,20 @@ class NagbotMenu(rumps.App):
         self.refresh()
 
     # ---- menu actions ----
+    def on_open_dashboard(self, _sender) -> None:
+        # A native window if pywebview is installed, otherwise the browser.
+        if self.window_status == None or self.window_status.poll() != None:
+            if importlib.util.find_spec("webview"):
+                helper = Path(__file__).with_name("dashboard_window.py")
+                cur_window = subprocess.Popen(
+                    [sys.executable, str(helper), self.dashboard_url])
+                self.window_status = cur_window
+            else:
+                webbrowser.open(self.dashboard_url)
+        else:
+            self.report("Dashboard is already open")
+            return None
+
     def on_work_now(self, _sender) -> None:
         self.report(self.core.work_now())
 
