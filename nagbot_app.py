@@ -16,16 +16,20 @@ can start a new session from inside its own tick.
 import math
 import os
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from pathlib import Path
 
 from nagbot import TARGET, Mode, Nagbot
 from nagbot_brain import handle_reply
-from sessions import DEFAULT_SESSION_MINUTES, Ledger
+from sessions import DEFAULT_SESSION_MINUTES, HISTORY_DAYS, Ledger
 
 CONTINUE_MINUTES = 30   # what "keep going" adds when a session runs out
-MAX_OPEN_TASKS = 5      # keeps the number of watched files small
+MAX_OPEN_TASKS = 10     # long-term plans belong on a calendar
+MAX_WATCHED_TASKS = 5   # of those, how many may watch a file
+TOPICS = ("study", "work", "personal")   # "reminder" arrives with reminders
+DEFAULT_TOPIC = "personal"               # the default never searches the web
+PRACTICE_ENABLED = False                 # switched on when quizzes are built
 
 
 def locked(method):
@@ -47,6 +51,7 @@ class NagbotApp:
         self.ask_continue = None
         self.bot.on_progress = self._credit_progress
         self.bot.on_session_end = self._session_ended
+        self.ledger.purge(datetime.now())
         self._sync_watch()
 
     # ---- hooks from the bot ----
@@ -135,7 +140,7 @@ class NagbotApp:
 
     @locked
     def add_task(self, title: str, now: datetime | None = None,
-                 path: str | None = None) -> str:
+                 path: str | None = None, topic: str = DEFAULT_TOPIC) -> str:
         """Add a task, optionally with the file to watch for it.
 
         Raises ValueError (with a message fit to show the user) if the task
@@ -144,14 +149,43 @@ class NagbotApp:
         title = title.strip()
         if not title:
             raise ValueError("A task needs a name.")
-        if len(self.ledger.open_tasks()) >= MAX_OPEN_TASKS:
-            raise ValueError(f"You already have {MAX_OPEN_TASKS} open tasks. "
-                             "Finish one before adding another.")
-        if path is not None and not os.path.isfile(path):
-            raise ValueError("Nagbot can't find that file anymore.")
-        self.ledger.add_task(title, now or datetime.now(), path=path)
+        if topic not in TOPICS:
+            raise ValueError("Pick a topic: Study, Work, or Personal.")
+        open_tasks = self.ledger.open_tasks()
+        if len(open_tasks) >= MAX_OPEN_TASKS:
+            raise ValueError(
+                f"You already have {MAX_OPEN_TASKS} open tasks. Finish or remove "
+                "one first. Long-term plans belong on your calendar.")
+        if path is not None:
+            if not os.path.isfile(path):
+                raise ValueError("Nagbot can't find that file anymore.")
+            if sum(1 for t in open_tasks if t.path) >= MAX_WATCHED_TASKS:
+                raise ValueError(
+                    f"{MAX_WATCHED_TASKS} tasks are already watching a file. "
+                    "Finish or remove one, or add this task without a file.")
+        self.ledger.add_task(title, now or datetime.now(),
+                             path=path, topic=topic)
         self._sync_watch()
         return f"Added: {title}"
+
+    @locked
+    def remove_task(self, task_id: int, now: datetime | None = None) -> str:
+        task = next((t for t in self.ledger.tasks
+                     if t.id == task_id and t.status == "open"), None)
+        if task is None:
+            return "That task isn't open."
+        self.ledger.remove_task(task_id, now or datetime.now())
+        self._sync_watch()
+        return f"Removed: {task.title}"
+
+    @locked
+    def request_practice(self, task_id: int, now: datetime | None = None) -> str:
+        task = next((t for t in self.ledger.tasks
+                     if t.id == task_id and t.status == "done"), None)
+        if task is None:
+            return "Practice questions are only for finished tasks."
+        # The quiz itself arrives in a later step. Until then, say so plainly.
+        return "Practice questions aren't available yet."
 
     @locked
     def complete_task(self, task_id: int, now: datetime | None = None) -> str:
@@ -172,7 +206,9 @@ class NagbotApp:
     # ---- heartbeat and display ----
     @locked
     def tick(self, now: datetime | None = None) -> None:
-        self.bot.tick(now or datetime.now())
+        now = now or datetime.now()
+        self.ledger.purge(now)          # drops History older than a week
+        self.bot.tick(now)
 
     @locked
     def minutes_left(self, now: datetime | None = None) -> int | None:
@@ -212,8 +248,17 @@ class NagbotApp:
 
         plan = self.ledger.plan_for(day)
         low, high = self.ledger.week_hours(day)
-        done = sorted(self.ledger.done_this_week(day),
-                      key=lambda t: t.done_at or "", reverse=True)
+        open_tasks = self.ledger.open_tasks()
+        history = []
+        for t in self.ledger.history():
+            ended = self.ledger.ended_time(t)
+            left = (ended + timedelta(days=HISTORY_DAYS) -
+                    now).total_seconds() / 86400
+            history.append({
+                "id": t.id, "title": t.title, "how": t.status,
+                "ended": ended.isoformat(), "days_left": max(0, math.ceil(left)),
+                "practice": t.status == "done" and PRACTICE_ENABLED,
+            })
         return {
             "mode": bot.mode.name.lower(),          # off, working, break, nagging
             "seconds_left": seconds_until(bot.session_end),
@@ -231,11 +276,14 @@ class NagbotApp:
                                     if plan else None),
             },
             "tasks": {
-                "open": [{"id": t.id, "title": t.title,
+                "open": [{"id": t.id, "title": t.title, "topic": t.topic,
                           "file": os.path.basename(t.path) if t.path else None}
-                         for t in self.ledger.open_tasks()],
+                         for t in open_tasks],
                 "max_open": MAX_OPEN_TASKS,
+                "max_watched": MAX_WATCHED_TASKS,
+                "watching": sum(1 for t in open_tasks if t.path),
                 "focus": bot.focus,
-                "done": [{"id": t.id, "title": t.title} for t in done],
+                "history": history,
+                "history_days": HISTORY_DAYS,
             },
         }

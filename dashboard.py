@@ -131,10 +131,19 @@ def make_handler(app):
                 path = body.get("path")
                 if path is not None and (not isinstance(path, str) or len(path) > 1000):
                     raise BadRequest("That file path isn't valid.")
-                return app.add_task(title, now, path)
-            match = re.fullmatch(r"/api/tasks/(\d+)/done", path)
+                topic = body.get("topic", "personal")
+                if not isinstance(topic, str):
+                    raise BadRequest("Pick a topic: Study, Work, or Personal.")
+                return app.add_task(title, now, path, topic)
+            match = re.fullmatch(
+                r"/api/tasks/(\d+)/(done|remove|practice)", path)
             if match:
-                return app.complete_task(int(match.group(1)), now)
+                task_id, action = int(match.group(1)), match.group(2)
+                if action == "done":
+                    return app.complete_task(task_id, now)
+                if action == "remove":
+                    return app.remove_task(task_id, now)
+                return app.request_practice(task_id, now)
             return None
 
     return Handler

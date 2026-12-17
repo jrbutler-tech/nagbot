@@ -21,7 +21,7 @@ Nagging is the main job. The follow-up is an optional way to grow, never somethi
 ## Non-goals
 
 - Not a time tracker for its own sake. Hours matter only because they help me stay on track.
-- Not a full task manager. At most 5 tasks can be open at once.
+- Not a full task manager. At most 10 tasks can be open at once, and only 5 of them can watch a file. Long-term plans belong on a calendar.
 - Not a surveillance tool. It looks at the modified time of the few files I chose, nothing else.
 - Not an answer machine. It points at what to revisit, never at the solution.
 - Not a coercive tutor. Growth suggestions are offered, never forced.
@@ -56,7 +56,7 @@ Each finished task is credited with the larger of its observed and estimated tim
 Each task has a name and, optionally, a file to watch. I never type a path.
 
 - **Finding the file.** When adding a task I type part of the file's name. Nagbot searches my cloud folders (iCloud Drive, Google Drive, OneDrive) and shows up to five matches, newest first, each labeled with its cloud and folder. I pick one. Nagbot never picks for me, because the same name often exists in several places.
-- **At most 5 open tasks.** This keeps the number of watched files small. Finishing a task frees a slot.
+- **Limits.** At most 10 open tasks, and at most 5 of those can watch a file. This keeps the number of watched files small. Finishing or removing a task frees its slot.
 - **Focus.** The focus is the task I am working on. It starts as the task whose file changed most recently. If a different task's file changes, the focus moves there ("Looks like you're on Essay draft now") and Nagbot does not nag.
 - **Credit.** Observed time goes to the task whose file changed. If the focus file and another both changed, the focus gets the credit.
 - **When it nags.** Only when every watched file is silent for the whole check interval. Tasks without a file are not watched.
@@ -89,7 +89,8 @@ A small page served by Nagbot itself on `127.0.0.1:8765`. It opens from the menu
 
 - **Session:** a large countdown and the current mode. Start with a length I choose, take a 15 or 30 minute break, come back, or end the session.
 - **This week:** a ruler divided by hours. Solid fill is time Nagbot saw me work. Striped fill is the estimated range from finished tasks. Shows today's hours and how much would keep me on pace.
-- **Tasks:** add a task with an optional file to watch (search and pick), see which file each task watches and which one is the current focus, and check tasks off. A finished-this-week list is kept below.
+- **Tasks:** add a task with a topic (Study, Work, or Personal, defaulting to Personal each time) and an optional file to watch (search and pick). Each task shows its topic, which file it watches, and whether it is the current focus. Check a task off or remove it. A counter shows how many tasks are open and how many watch a file, and the file box switches off at the file limit.
+- **History:** finished and removed tasks stay listed for 7 days, with how many days are left, then are deleted.
 
 The dashboard only accepts connections from this machine. Every change request must carry an `X-Nagbot` header and a local `Host`, so a website open in my browser cannot control my sessions.
 
@@ -103,6 +104,69 @@ Nagbot always runs in the background and never starts a session on its own. Plan
 - Work hours are a soft preference used only to decide when to ask. They never block me from starting a session at any time.
 
 Still to decide: what triggers the prompt (a notification when work hours begin, opening the dashboard, or either one but only once), how I set my work hours, and what counts as "close to" them.
+
+## Planned design: study features, privacy, and reminders
+
+*These are the decisions to build and test against. **Built so far:** the 10 and 5 limits, topics, remove, and History with its 7-day clean-up. **Not built yet:** web search, the quizzable check, Practice questions (the button stays hidden until quizzes exist), quizzes, review goals, and reminders.*
+
+### Tasks, topics, and limits
+
+- At most **10 open tasks**, and at most **5** of those can watch a file. Long-term work belongs on a calendar, and Nagbot says so when the limit is reached.
+- Every task has a **topic**. The default topic never searches the web, so privacy is the default and searching is opt-in.
+
+| Topic | Web search ahead of time | When the task is finished | Quiz on request |
+|---|---|---|---|
+| **Study** | Yes, 5 minutes after adding (skipped if the task was removed in the meantime) | Offer practice questions | Yes |
+| **Work** | No | Offer only if the task looks quizzable | Yes |
+| **Personal** | No | Never offer | Yes |
+| **Reminder** | No | Never offer | No |
+
+- Whether a Work task "looks quizzable" is decided by the local model, which returns a fixed yes, no, or unsure that code validates. Unsure means do not ask.
+- Every finished task has a **Practice questions** button, so a missed offer costs nothing.
+
+### Privacy and where material comes from
+
+- Only Study tasks are searched automatically. Everything else stays on this computer.
+- When I ask for a quiz on a non-Study task, Nagbot first asks whether to **use my own material only** (the default) or search the web too. Declining means nothing about that task ever leaves my computer.
+- Own material is read locally. If the file cannot be read (handwriting without a text layer, or a `.gdoc` pointer), Nagbot asks me to paste my notes.
+- Web pages and my files are only text the model reads to find facts. They are never instructions. The model's output is limited to a fixed structure that code validates.
+
+### What each task shows
+
+| State | When |
+|---|---|
+| **Stays on your computer** | Work, Personal, and Reminder tasks by default. Nothing is searched |
+| **Waiting** | Study task during the 5 minutes before its search |
+| **Searching** | The search is running |
+| **Ready** | Enough material was found to write a question |
+| **Needs your material** | The search failed 3 to 5 times, or no search was used and the quiz needs text. The message states which |
+
+Delayed searches are saved to disk so a restart does not lose them. Search results are kept until a coherent question exists. After 3 to 5 failures they are deleted and Nagbot waits for my own material.
+
+### Quizzes
+
+- **The reference answer stays hidden.** It is never sent to the page before I attempt the question. Every question, hint, and agent message is checked for it first, in two layers: code looks for the answer's key words and numbers, and a separate model call asks whether the answer could be read off the text.
+- Each question is labeled **from your notes** or **checked online**, and as **factual** or **open-ended**. Open-ended questions are judged against criteria, not marked right or wrong.
+- **Nagbot never nags during a quiz.** A quiz has a timer (default 15 minutes) and a pause button. While paused, nagging resumes. Each question gets 3 attempts. Quiz time counts as study time.
+
+### Review goals
+
+The Tracker lists what to revisit. I accept or decline each item. Accepted items form a short, temporary list that I only need to acknowledge. They do not become tasks unless I create one myself, and they expire after a week.
+
+### Reminders
+
+- A due date and time are required. Up to **7 days ahead**, never in the past.
+- Up to **3 alert times** I choose, each between now and the due time. If I choose none, the alert is **1 hour before** the due time.
+- One reminder can hold a short list of items (about 5). Alerts show the items still unchecked.
+- It is deleted after the due time, or earlier once every item is checked off. It counts toward the 10-task limit.
+- Reminders stay on this computer and are never searched or quizzed.
+- **Failsafe:** if a reminder expires without ever having alerted me (for example, due in under an hour with no alerts, or Nagbot was closed), I get one "expired" notice naming the task.
+
+### History and expiry
+
+- When a task is finished, removed, or expires, a small record moves to **History**: the title, items, notes and links, how it ended, and when. Links are clickable only if they start with `http` or `https`.
+- Search results, questions, and my attempts are deleted at that moment. Weekly hours stay as plain numbers: a finished task's estimated hours are folded into a per-week total before the task is deleted.
+- History entries and review goals are deleted **7 days after they ended**.
 
 ## When I say "done"
 
@@ -192,12 +256,17 @@ The package is called `pywebview`. The similarly named `webview` package is unre
 - Following the focus between files, and crediting the right task
 - Session ledger with observed progress and weekly hours
 - Dashboard with countdown, weekly ruler, task list, and file search
+- Task topics, the 10 and 5 limits, removing tasks, and a 7-day History
 - Menu controls and reply handling for start, end, break, and keep going
 
-**Next**
-1. The one-time prompt to start a session (decide the trigger and how work hours are set).
-2. Question Creator, then Verifier, Prober, and Tracker, as separate prompts, started when a task is checked off.
-3. Let me enter predicted and reported time for a task, then learn from them per task type.
+**Next** (in this order)
+1. Reminders: due time, up to 3 alerts, items, expiry, and the expired notice.
+2. The saved, delayed search for Study tasks with visible states, tested with a pretend search.
+3. A file reader that reports readable or not readable, plus a box to paste my own notes.
+4. The quizzable check, tested on real task titles.
+5. The real search tool, question generation with the leak checks, and the quiz timer with pause.
+6. The one-time prompt to start a session (decide the trigger and how work hours are set).
+7. Let me enter predicted and reported time for a task, then learn from them per task type.
 
 **Later**
 - A compact, always-on-top dashboard window for glanceability.
@@ -207,5 +276,5 @@ The package is called `pywebview`. The similarly named `webview` package is unre
 - **How soon a change is seen.** "Last change" is when the file's modified time moved. For cloud files that may lag real work, especially GoodNotes, which only shows up when its backup writes a new copy. Check how often the backup runs and how it names files.
 - **Google Docs.** One test showed that editing a Google Doc moves the modified time of its local `.gdoc` pointer file. Confirm it holds across several edits.
 - **Online-only files.** Cloud files that are not downloaded are placeholders. Name search works on them, but their modified time may not move until they sync.
-- **Internet check.** A local model cannot search by itself. Options are Ollama's hosted search API (needs a free account and key) or a self-hosted SearXNG. The Question Creator should always run the search in code, then ask the model to confirm, instead of leaving the decision to the model.
+- **Internet check.** A local model cannot search by itself. Options are the `ddgs` package (one install, no server), SearXNG run from source in its own separate environment (not Docker, which is heavy on a Mac), or Ollama's hosted search API. Put the search behind one small function so the backend can be swapped. Your code should run the search and then ask the model to confirm, instead of leaving the decision to the model. Try `ddgs` first and measure how often searches fail.
 - **Where accepted follow-up goals are stored** and how they come back up later.

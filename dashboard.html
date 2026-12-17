@@ -276,6 +276,56 @@
       margin-bottom: 14px;
     }
 
+    .topic-row {
+      margin-top: 8px;
+    }
+
+    .topic-hint {
+      color: var(--muted);
+      font-size: 13px;
+      flex-basis: 100%;
+    }
+
+    select {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    #task-counts {
+      margin: -6px 0 12px;
+    }
+
+    .tasks .meta {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .tasks li .remove {
+      margin-left: auto;
+      flex: none;
+      font-size: 13px;
+    }
+
+    .tasks.finished li.removed .check {
+      background: none;
+      border-color: var(--muted);
+    }
+
+    .tasks .practice {
+      margin-left: auto;
+      flex: none;
+      font-size: 13px;
+      padding: 4px 10px;
+    }
+
+    #history-note {
+      margin: 10px 0 0;
+    }
+
     #task-title {
       flex: 1 1 200px;
     }
@@ -487,12 +537,22 @@
 
     <section aria-labelledby="tasks-h">
       <h2 id="tasks-h">Tasks</h2>
+      <p class="week-hint" id="task-counts"></p>
       <form id="task-form">
         <div class="inline">
           <label for="task-title" class="sr-only">New task</label>
           <input id="task-title" type="text" maxlength="200" placeholder="What do you need to finish?"
             autocomplete="off">
           <button class="btn quiet" type="submit">Add task</button>
+        </div>
+        <div class="inline topic-row">
+          <label for="task-topic">Topic</label>
+          <select id="task-topic">
+            <option value="study">Study</option>
+            <option value="work">Work</option>
+            <option value="personal" selected>Personal</option>
+          </select>
+          <span class="topic-hint">Only Study tasks are ever searched online.</span>
         </div>
         <div id="picked" class="picked" hidden>
           <span>Watching <strong id="picked-name"></strong></span>
@@ -511,6 +571,7 @@
         it.</p>
       <details id="done-wrap" hidden>
         <summary id="done-summary"></summary>
+        <p class="week-hint" id="history-note"></p>
         <ul class="tasks finished" id="done-tasks"></ul>
       </details>
     </section>
@@ -636,53 +697,106 @@
           ( w.high > w.low ? " The striped part is estimated from finished tasks." : "" );
       }
 
+      const TOPIC_LABELS = { study: "Study", work: "Work", personal: "Personal" };
+
+      function when( iso ) {
+        const days = Math.floor( ( Date.now() - new Date( iso ).getTime() ) / 86400000 );
+        return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+      }
+
+      // At the file limit, the file box is switched off (unless a file is already picked).
+      function updateFinderLimit() {
+        const t = state.tasks;
+        const full = t.watching >= t.max_watched;
+        $( "file-query" ).disabled = full && !pickedPath;
+        $( "file-query" ).placeholder = full
+          ? `File limit reached (${t.max_watched} tasks already watch a file)`
+          : "File to watch (optional): type part of its name";
+      }
+
       function renderTasks() {
-        const { open, done } = state.tasks;
-        const signature = JSON.stringify( [open, done, state.tasks.focus] );
+        const t = state.tasks;
+        const { open, history } = t;
+
+        // Counts and the file limit. Cheap, so they update on every refresh.
+        $( "task-counts" ).textContent =
+          `${open.length} of ${t.max_open} open, ${t.watching} of ${t.max_watched} watching a file.`;
+        updateFinderLimit();
+
+        const signature = JSON.stringify( [open, history, t.focus] );
         if ( signature === taskSignature ) return;   // don't redraw while nothing changed
         taskSignature = signature;
 
         const list = $( "open-tasks" );
-        list.replaceChildren( ...open.map( ( t ) => {
+        list.replaceChildren( ...open.map( ( task ) => {
           const li = document.createElement( "li" );
           const box = document.createElement( "button" );
           box.type = "button";
           box.className = "check";
-          box.setAttribute( "aria-label", `Mark done: ${t.title}` );
+          box.setAttribute( "aria-label", `Mark done: ${task.title}` );
           box.addEventListener( "click", async () => {
             li.classList.add( "completing" );
-            const ok = await act( `/api/tasks/${t.id}/done` );
+            const ok = await act( `/api/tasks/${task.id}/done` );
             if ( !ok ) li.classList.remove( "completing" );
           } );
+
           const title = document.createElement( "span" );
           title.className = "title";
-          title.textContent = t.title;
-          const text = document.createElement( "span" );
-          text.append( title );
-          if ( t.file ) {
-            const file = document.createElement( "span" );
-            file.className = "file";
-            file.textContent = t.id === state.tasks.focus
-              ? `Watching ${t.file}, your current focus` : `Watching ${t.file}`;
-            text.append( file );
+          title.textContent = task.title;
+          const meta = document.createElement( "span" );
+          meta.className = "meta";
+          const parts = [TOPIC_LABELS[task.topic] || "Personal"];
+          if ( task.topic !== "study" ) parts.push( "stays on your computer" );
+          if ( task.file ) {
+            parts.push( task.id === t.focus
+              ? `watching ${task.file}, your current focus` : `watching ${task.file}` );
           }
-          li.append( box, text );
+          meta.textContent = parts.join( ", " );
+          const text = document.createElement( "span" );
+          text.append( title, meta );
+
+          const remove = document.createElement( "button" );
+          remove.type = "button";
+          remove.className = "btn link remove";
+          remove.textContent = "Remove";
+          remove.setAttribute( "aria-label", `Remove task: ${task.title}` );
+          remove.addEventListener( "click", () => act( `/api/tasks/${task.id}/remove` ) );
+
+          li.append( box, text, remove );
           return li;
         } ) );
         list.hidden = open.length === 0;
         $( "no-tasks" ).hidden = open.length !== 0;
 
-        $( "done-wrap" ).hidden = done.length === 0;
-        $( "done-summary" ).textContent = `Finished this week (${done.length})`;
-        $( "done-tasks" ).replaceChildren( ...done.map( ( t ) => {
+        $( "done-wrap" ).hidden = history.length === 0;
+        $( "done-summary" ).textContent = `History (${history.length})`;
+        $( "history-note" ).textContent =
+          `Finished and removed tasks are deleted ${t.history_days} days after they end.`;
+        $( "done-tasks" ).replaceChildren( ...history.map( ( item ) => {
           const li = document.createElement( "li" );
+          if ( item.how === "removed" ) li.className = "removed";
           const box = document.createElement( "span" );
           box.className = "check";
           box.setAttribute( "aria-hidden", "true" );
           const title = document.createElement( "span" );
           title.className = "title";
-          title.textContent = t.title;
-          li.append( box, title );
+          title.textContent = item.title;
+          const meta = document.createElement( "span" );
+          meta.className = "meta";
+          const left = item.days_left === 1 ? "1 day" : `${item.days_left} days`;
+          meta.textContent =
+            `${item.how === "done" ? "Finished" : "Removed"} ${when( item.ended )}, gone in ${left}`;
+          const text = document.createElement( "span" );
+          text.append( title, meta );
+          li.append( box, text );
+          if ( item.practice ) {
+            const practice = document.createElement( "button" );
+            practice.type = "button";
+            practice.className = "btn quiet practice";
+            practice.textContent = "Practice questions";
+            practice.addEventListener( "click", () => act( `/api/tasks/${item.id}/practice` ) );
+            li.append( practice );
+          }
           return li;
         } ) );
       }
@@ -707,6 +821,7 @@
         pickedPath = null;
         $( "picked" ).hidden = true;
         $( "finder" ).hidden = false;
+        if ( state ) updateFinderLimit();
       }
       function resetFinder() {
         clearPick();
@@ -765,10 +880,12 @@
         e.preventDefault();
         const title = $( "task-title" ).value.trim();
         if ( !title ) return;
-        const body = pickedPath ? { title, path: pickedPath } : { title };
+        const body = { title, topic: $( "task-topic" ).value };
+        if ( pickedPath ) body.path = pickedPath;
         if ( await act( "/api/tasks", body ) ) {
           $( "task-title" ).value = "";
           resetFinder();
+          $( "task-topic" ).value = "personal";   // the default never searches, so opt in each time
         }
       } );
 

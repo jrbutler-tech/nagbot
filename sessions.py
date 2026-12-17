@@ -25,6 +25,9 @@ DEFAULT_SESSION_MINUTES = 60
 # open, do open tasks keep Nagbot awake? Flip this one line to change it.
 OPEN_TASKS_KEEP_AWAKE = True
 
+# Finished, removed, and expired tasks stay visible in History this long.
+HISTORY_DAYS = 7
+
 # If a reported time is this far from the predicted range, the gap is treated
 # as "extreme": credit falls back to observed time only, and the task is
 # flagged so the debrief can focus on the task instead of the number.
@@ -36,7 +39,7 @@ EXTREME_GAP_FACTOR = 2.0
 class Task:
     id: int
     title: str
-    status: str = "open"                 # "open" or "done"
+    status: str = "open"                 # "open", "done", or "removed"
     created: str = ""
     done_at: str | None = None
     predicted_low: float | None = None   # hours, Nagbot's guess
@@ -44,6 +47,9 @@ class Task:
     reported: float | None = None        # hours, what the user says it took
     observed_minutes: float = 0.0        # time blocks where progress was seen
     path: str | None = None              # the file Nagbot watches for this task
+    # study, work, personal (reminder comes later)
+    topic: str = "personal"
+    ended_at: str | None = None          # when it was finished, removed, or expired
 
 
 @dataclass
@@ -75,6 +81,9 @@ class Ledger:
         self.tasks: list[Task] = []
         self.sessions: list[Session] = []
         self.plans: dict[str, WeekPlan] = {}
+        # Estimated hours from tasks that were purged, kept as plain numbers:
+        # week start (ISO date) -> [low, high] hours not already in sessions.
+        self.credit_archive: dict[str, list[float]] = {}
         self._load()
 
     # ---- persistence ----
@@ -86,6 +95,7 @@ class Ledger:
         self.sessions = [Session(**s) for s in raw.get("sessions", [])]
         self.plans = {k: WeekPlan(**v)
                       for k, v in raw.get("plans", {}).items()}
+        self.credit_archive = raw.get("credit_archive", {})
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -93,6 +103,7 @@ class Ledger:
             "tasks": [asdict(t) for t in self.tasks],
             "sessions": [asdict(s) for s in self.sessions],
             "plans": {k: asdict(p) for k, p in self.plans.items()},
+            "credit_archive": self.credit_archive,
         }
         # write to a temp file first so a crash can't leave half a file
         fd, tmp = tempfile.mkstemp(dir=self.path.parent)
@@ -103,9 +114,9 @@ class Ledger:
     # ---- tasks ----
     def add_task(self, title: str, now: datetime,
                  predicted: tuple[float, float] | None = None,
-                 path: str | None = None) -> Task:
+                 path: str | None = None, topic: str = "personal") -> Task:
         task = Task(id=max((t.id for t in self.tasks), default=0) + 1,
-                    title=title, created=now.isoformat(), path=path)
+                    title=title, created=now.isoformat(), path=path, topic=topic)
         if predicted:
             task.predicted_low, task.predicted_high = predicted
         self.tasks.append(task)
@@ -120,13 +131,59 @@ class Ledger:
         task = self.get_task(task_id)
         task.status = "done"
         task.done_at = now.isoformat()
+        task.ended_at = task.done_at
         if reported_hours is not None:
             task.reported = reported_hours
         self.save()
         return task
 
+    def remove_task(self, task_id: int, now: datetime) -> Task:
+        """Take an open task off the list. It moves to History."""
+        task = self.get_task(task_id)
+        task.status = "removed"
+        task.ended_at = now.isoformat()
+        self.save()
+        return task
+
     def open_tasks(self) -> list[Task]:
         return [t for t in self.tasks if t.status == "open"]
+
+    @staticmethod
+    def ended_time(task: Task) -> datetime | None:
+        """When a finished or removed task ended (older data used done_at)."""
+        stamp = task.ended_at or task.done_at
+        return datetime.fromisoformat(stamp) if stamp else None
+
+    def history(self) -> list[Task]:
+        """Finished and removed tasks, newest first."""
+        ended = [t for t in self.tasks if t.status !=
+                 "open" and self.ended_time(t)]
+        return sorted(ended, key=self.ended_time, reverse=True)
+
+    def purge(self, now: datetime) -> int:
+        """Delete tasks that ended more than HISTORY_DAYS ago.
+
+        A finished task's estimated hours are folded into `credit_archive`
+        first, so that week's total does not change when the details go.
+        Returns how many tasks were deleted.
+        """
+        cutoff = now - timedelta(days=HISTORY_DAYS)
+        stale = [t for t in self.tasks
+                 if t.status != "open" and (self.ended_time(t) or now) <= cutoff]
+        for task in stale:
+            if task.status == "done" and task.done_at:
+                low, high = self.task_credit(task)
+                already = task.observed_minutes / 60     # already inside sessions
+                week = week_start_of(datetime.fromisoformat(
+                    task.done_at).date()).isoformat()
+                total = self.credit_archive.setdefault(week, [0.0, 0.0])
+                total[0] += low - already
+                total[1] += high - already
+        if stale:
+            gone = {t.id for t in stale}
+            self.tasks = [t for t in self.tasks if t.id not in gone]
+            self.save()
+        return len(stale)
 
     # ---- sessions ----
     def start_session(self, now: datetime, planned_minutes: int | None = None,
@@ -156,9 +213,9 @@ class Ledger:
             if task.id not in session.task_ids:
                 session.task_ids.append(task.id)
         else:
-            for tid in session.task_ids:
-                self.get_task(tid).observed_minutes += minutes / \
-                    len(session.task_ids)
+            still_here = [t for t in self.tasks if t.id in session.task_ids]
+            for t in still_here:
+                t.observed_minutes += minutes / len(still_here)
         self.save()
 
     def end_session(self, session_id: int, now: datetime) -> Session:
@@ -240,7 +297,9 @@ class Ledger:
                 already = t.observed_minutes / 60   # already inside `observed`
                 extra_low += lo - already
                 extra_high += hi - already
-        return (observed + extra_low, observed + extra_high)
+        archived = self.credit_archive.get(
+            week_start_of(day).isoformat(), [0.0, 0.0])
+        return (observed + extra_low + archived[0], observed + extra_high + archived[1])
 
     def done_this_week(self, day: date) -> list[Task]:
         return [t for t in self.tasks
