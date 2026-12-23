@@ -27,6 +27,7 @@ your
 LEAK_ALL_UP_TO = 3     # an answer with up to this many key terms leaks only if ALL appear
 LEAK_SHARE = 0.75      # a longer answer leaks when this share of its key terms appear
 SUPPORT_SHARE = 0.6    # share of the answer's key terms that evidence must contain
+SNAP_SHARE = 0.7       # share of a reworded quote's words a notes sentence must have
 MAX_CONCEPTS = 4
 MIN_EVIDENCE_CHARS = 25
 
@@ -115,6 +116,25 @@ def evidence_in_notes(notes: str, evidence: str) -> tuple[bool, str]:
     if quote not in normalize(notes):
         return False, "the evidence is not a quote from the notes"
     return True, ""
+
+
+def snap_evidence(notes: str, evidence: str) -> str | None:
+    """Repair a paraphrased quote: return the notes sentence that best matches it,
+    or None if nothing matches well. Small models often reword what they copy, and
+    the real sentence is a better proof than a rejected draft."""
+    wanted = set(stems(evidence))
+    if len(wanted) < 3:
+        return None
+    best, best_share = None, 0.0
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", notes):
+        sentence = sentence.strip()
+        if len(normalize(sentence)) < MIN_EVIDENCE_CHARS:
+            continue
+        have = set(stems(sentence))
+        share = len(wanted & have) / len(wanted)
+        if share > best_share:
+            best, best_share = sentence, share
+    return best if best_share >= SNAP_SHARE else None
 
 
 def answer_supported(answer: str, evidence: str) -> tuple[bool, str]:

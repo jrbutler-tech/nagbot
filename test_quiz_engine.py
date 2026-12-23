@@ -130,6 +130,20 @@ class CreateQuestion(unittest.TestCase):
                          "leak check (model)"})
         self.assertEqual(result.drafts, 4)
 
+    def test_the_leak_check_sees_the_question_and_the_hint_separately(self):
+        fake = FakeLLM([make()])
+        create(fake)
+        asked = [p for p in fake.prompts if p.startswith("Text: ")]
+        self.assertEqual(len(asked), 2)
+        self.assertIn(GOOD["question"], asked[0])
+        self.assertIn(GOOD["hint"], asked[1])
+
+    def test_a_reworded_evidence_quote_is_repaired_to_the_real_sentence(self):
+        reworded = make(evidence="Mitochondria are organelles that produce most of the cell's ATP via cellular respiration.")
+        result = create(FakeLLM([reworded]))
+        self.assertIsNotNone(result.question)
+        self.assertIn(result.question.evidence, NOTES)
+
     def test_a_question_the_notes_cannot_answer_is_rejected(self):
         result = create(FakeLLM([make()] * 4, solve="The nucleus", same=False))
         self.assertIsNone(result.question)
