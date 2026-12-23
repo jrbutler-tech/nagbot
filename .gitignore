@@ -1,1 +1,23 @@
+# The conda environment lives inside the project folder: never commit it
+.conda/
+
+# Python clutter
 __pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Personal study notes used to test the quiz. Keep them out of the repo.
+private_notes/
+notes*.txt
+all_notes.txt
+my_notes.txt
+
+# Filled-in evaluation records that quote questions from personal notes
+evaluations/private/
+
+# The private development log. Ignored by folder AND by name, so a stray copy
+# anywhere in the project can never be committed.
+devlog/
+DEVLOG.md

@@ -1,0 +1,5 @@
+Fix DEV-NNN: short summary (under 60 characters)
+
+# The repository is public. Keep this message short and put the details
+# (symptom, cause, how it was verified) in the private log, devlog/DEVLOG.md.
+# Lines starting with # are removed by Git.

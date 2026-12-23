@@ -1,0 +1,11 @@
+Cell Biology: Structure and Function
+
+Cells are the basic unit of life. All living things are made of one or more cells, and every cell comes from an existing cell. Prokaryotic cells, such as bacteria, have no nucleus. Eukaryotic cells, found in plants, animals, fungi, and protists, have a nucleus and other membrane-bound organelles.
+
+The nucleus stores the cell's DNA and controls gene expression. Inside the nucleus, the nucleolus assembles ribosomes. Ribosomes build proteins by joining amino acids in the order specified by messenger RNA. Some ribosomes float freely in the cytoplasm, while others are attached to the rough endoplasmic reticulum.
+
+The mitochondria are the organelles that make most of the cell's ATP through cellular respiration. They have their own small circle of DNA and an inner membrane folded into cristae, which increases the surface area for energy production. The Golgi apparatus modifies, sorts, and packages proteins and lipids for delivery to other parts of the cell or for secretion.
+
+Plant cells also contain chloroplasts, where photosynthesis converts light energy into chemical energy stored in glucose. Plant cells have a rigid cell wall made of cellulose outside the cell membrane, and a large central vacuole that stores water and helps maintain pressure inside the cell. Animal cells lack a cell wall and chloroplasts.
+
+The cell membrane is made of a phospholipid bilayer with embedded proteins. It is selectively permeable: small nonpolar molecules such as oxygen pass through easily, while ions and large molecules need transport proteins. Osmosis is the diffusion of water across a selectively permeable membrane from a region of lower solute concentration to a region of higher solute concentration.

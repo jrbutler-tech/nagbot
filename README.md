@@ -197,6 +197,33 @@ It also records the specific concepts, terms, and scenario the question tests.
 - **My choice.** I can accept or decline each follow-up goal. Declined goals are dropped.
 - **Back to nagging.** After the follow-up, Nagbot returns to nudging me toward something productive.
 
+## Trying the quiz (terminal lab)
+
+The quiz engine is built and tested, but it is not on the dashboard yet. Try it on my own notes from the terminal. It uses only the local model, and nothing is searched online.
+
+```bash
+python quiz_lab.py my_notes.txt                   # quiz me, one question at a time
+python quiz_lab.py my_notes.txt --batch 10 --reveal   # make 10 questions, show statistics and the hidden answers
+python quiz_lab.py                                # paste notes, then a line containing only END
+```
+
+How a question is made:
+
+1. The model picks a sentence from my notes, then writes a question, answer, hint, and concept names from it.
+2. Rules check the draft: the quoted evidence must really be in my notes, the evidence must contain the answer, and neither the question nor the hint may give the answer away.
+3. The model checks for leaks a second time, then answers the question from the notes alone without seeing the reference answer. If it cannot, or disagrees, the draft is thrown away.
+4. Up to 4 drafts are tried. If none pass, no question is shown, and Nagbot would ask for different material.
+
+While answering, I get 3 attempts. The first wrong answer shows the stored hint, and the second shows a fresh hint that is checked for leaks (a fixed sentence is used if the check fails). Afterward I see only topic names to go back over, never the answer. Nothing the model says is shown directly: I only see fixed wording, checked hints, and concept names.
+
+No notes handy? The `sample_notes/` folder has sample material, including a hostile file and a too-short one for robustness checks. To measure the quiz properly, follow **QUIZ_EVALUATION.md**. In short, `python quiz_lab.py all_notes.txt --batch 20 --grade --test-grader 6` makes 20 questions, walks me through judging each one (first without the answer, then with it), tests the answer grader with right, wrong, and half-right answers, and prints a pass or fail report against the targets. Targets include zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers.
+
+For a quicker look, `--batch 10 --reveal` shows each hidden answer. The summary shows how many drafts were rejected by each check, which tells me what to improve:
+
+- Mostly **evidence** rejections: the model is not copying sentences exactly. Fix: have code choose the sentence and ask the model to write only the question and answer.
+- Mostly **answerable** rejections: questions are too hard for a small model, or ambiguous.
+- Most drafts passing but some questions still wrong or too easy: try a larger model with `--model`.
+
 ## Menu bar controls
 
 - **Status line:** current mode, last file change, next check, session end, the task I am on, hours today, and week progress.
@@ -226,8 +253,43 @@ Keep all of these in one folder.
 | `dashboard.py` | Local web server and JSON API for the dashboard (including file search) |
 | `dashboard.html` | The dashboard page itself (must sit next to `dashboard.py`) |
 | `dashboard_window.py` | Optional: opens the dashboard in its own window. Launched by the menu, not run by hand |
+| `quiz_checks.py` | Rule-based quiz checks (answer leaks, real quotes, matching). No model needed |
+| `quiz_engine.py` | Question Creator, Verifier, Prober, and the review list, all using the local model |
+| `llm.py` | One place to call the local Ollama model and get JSON back |
+| `quiz_lab.py` | Terminal tool to try the quiz on my own notes and measure it (see `QUIZ_EVALUATION.md`) |
+| `devlog.py`, `.gitmessage` | A helper that adds entries to my private development log, and the commit message template. The log itself lives in `devlog/`, which Git ignores |
+| `test_devlog.py`, `test_file_finder.py` | Tests for the log helper and the file search |
+| `sample_notes/` | Sample notes for trying and testing the quiz without using my own |
+| `test_quiz_checks.py`, `test_quiz_engine.py`, `test_quiz_lab.py` | Tests. Run with `python -m unittest -v` |
 
 New features get their own file and are wired in through `nagbot_app.py`.
+
+## Development log (private)
+
+I keep a log of problems met while building Nagbot and how each was fixed. It is **private**: it lives in `devlog/DEVLOG.md`, and the `devlog/` folder is ignored by Git, so it is never pushed with this public repository.
+
+Commit messages are public, so they stay short: `Fix DEV-012: short summary`. The details (symptom, cause, how it was verified) go in the private log. One commit per issue, containing the fix and its test.
+
+```bash
+git config commit.template .gitmessage     # once: pre-fills the commit message layout
+python devlog.py new "Short title"         # when I hit a problem: adds DEV-012 and prints the ID
+python devlog.py commits DEV-012           # later: shows the commit that fixed it
+```
+
+A fresh clone has no log. The first `devlog.py new` creates one.
+
+**Backing it up.** Because Git ignores it, the log is not backed up by the repository. Either copy `devlog/` somewhere safe now and then, or give it its own private repository:
+
+```bash
+cd devlog
+git init
+git add DEVLOG.md && git commit -m "Development log"
+# create an empty PRIVATE repository on GitHub, then:
+git remote add origin <the private repository's address>
+git push -u origin main
+```
+
+The outer repository ignores `devlog/`, so the two never mix.
 
 ## Setup
 
@@ -257,16 +319,19 @@ The package is called `pywebview`. The similarly named `webview` package is unre
 - Session ledger with observed progress and weekly hours
 - Dashboard with countdown, weekly ruler, task list, and file search
 - Task topics, the 10 and 5 limits, removing tasks, and a 7-day History
+- Quiz engine (question creation with layered leak checks, grading, hints, review list), tested with a fake model and runnable from the terminal lab. Not yet tested against the real model
 - Menu controls and reply handling for start, end, break, and keep going
 
 **Next** (in this order)
-1. Reminders: due time, up to 3 alerts, items, expiry, and the expired notice.
-2. The saved, delayed search for Study tasks with visible states, tested with a pretend search.
-3. A file reader that reports readable or not readable, plus a box to paste my own notes.
-4. The quizzable check, tested on real task titles.
-5. The real search tool, question generation with the leak checks, and the quiz timer with pause.
-6. The one-time prompt to start a session (decide the trigger and how work hours are set).
-7. Let me enter predicted and reported time for a task, then learn from them per task type.
+1. Run the evaluation in `QUIZ_EVALUATION.md` on real notes with the real model, and fix whatever fails.
+2. Put the quiz on the dashboard: a Practice questions panel, a paste-your-notes box, the 15-minute timer with pause, no nagging during a quiz, and the review list.
+3. Reminders: due time, up to 3 alerts, items, expiry, and the expired notice.
+4. The saved, delayed search for Study tasks with visible states, tested with a pretend search.
+5. A file reader that reports readable or not readable (the lab takes plain text only).
+6. The quizzable check, tested on real task titles.
+7. The real search tool, feeding the "checked online" kind of question.
+8. The one-time prompt to start a session (decide the trigger and how work hours are set).
+9. Let me enter predicted and reported time for a task, then learn from them per task type.
 
 **Later**
 - A compact, always-on-top dashboard window for glanceability.
