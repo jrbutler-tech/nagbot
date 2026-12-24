@@ -160,6 +160,8 @@ Letting the model pick what to ask about, one draft at a time, gave near-duplica
 
 **Single idea per question, for now.** Questions that tie several ideas together (harder, more abstract, with a scenario) are deferred: they need several quotes in the model's context and a looser answer-support check. Difficulty is a tendency, not a box: any level may touch more than one idea, but nothing is built to require it yet.
 
+**Measured on long notes (DEV-021).** 11 long files, 2 runs each: 88% of ideas tried gave a question that passed every check. Pass rate varies by up to 29 points between runs of the same file, and noisy or history-style notes score lowest (77 to 83%). Two thirds of rejected drafts fail the answer-support rule (DEV-019). Details in [experiments/final-test.md](experiments/final-test.md).
+
 **Known limits.** One bad plan affects the whole quiz. The planner can still pad, over-merge two facts in one sentence, or give broad labels. Notes with only a few ideas give few questions, by design.
 
 Up to four drafts are tried. If none pass, no question is shown, and the app asks for more or different material.

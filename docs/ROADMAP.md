@@ -23,10 +23,24 @@ What is built, what comes next, and how to tell when each thing is finished. The
   *Progress (2026-12-23, DEV-012):* generation went from 0 of 10 to 8 of 10 on the sample notes after the leak-check fix. Still to do: the graded run, my own notes, repeated questions in a batch, and the remaining "answer support" rejections.
   **Done when** the report in [QUIZ_EVALUATION.md](../QUIZ_EVALUATION.md) meets every target on the sample notes **and** on at least one set of my own notes, and the extra checks (too-short notes, hostile notes, model off, cheating answers, repeats, difficulty) behave as listed.
 
+  *Final test (2026-12-23, DEV-021):* 11 long files x 2 runs: 88% of ideas tried passed every check (target 85%); four files fell below it (history, noisy, noisy_big, multisubject). Top rejection is answer support (DEV-019). Results: [experiments/final-test.md](experiments/final-test.md). A person has not yet judged the passing questions.
+
   *Open before this item can be ticked:* the graded run on the redesigned pipeline; evidence types (textual, mathematical, structured) so definitions keep their term and short formulas are not dropped (DEV-017, DEV-018); a person reading the fact checker's vetoes; moving the interactive quiz onto the plan; testing the repair threshold on more long notes.
 
-- [ ] **2. Put the quiz on the dashboard.**
-  **Done when** a finished task has a Practice questions button that opens a panel with a paste-your-notes box; one question is shown at a time with 3 attempts; the reference answer is not in anything sent to the page before an attempt (covered by a test); a 15-minute timer has pause and resume; Nagbot does not nag during a quiz and resumes when it is paused; the review list appears and expires after 7 days; and tests cover each of these.
+- [ ] **2. Quizzes you can pause, with a summary and a review list.** Design: [quiz-summary-design.md](quiz-summary-design.md). It replaces the earlier single 15-minute timer. Build in this order; each sub-item has its own tests.
+  *Before starting:* the automatic grader check ran on 2026-12-23 (`docs/experiments/grader-check.md`): right answers were marked correct 98% of the time and wrong, "I don't know" and echoed-question answers were never marked correct, but a bare list of the evidence's words was marked correct 13 of 24 times (DEV-023, since fixed: 0 of 96 wrong or cheating answers marked correct on the rerun). Still do the human graded run (`--grade --test-grader`) for half-right and own-wording answers, because "failed" depends on the grader. Read a sample of the passing questions in `docs/experiments/final-test-questions.md`.
+
+  - [ ] **2a. Quiz record and saved progress (plain code, no screen).**
+    **Done when** a quiz is made of parts of exactly 5 questions (a short single part if the notes have fewer than 5 ideas; leftover ideas stay not tested); a failed idea is replaced by the next unused idea until the part is full or ideas run out; each idea records label, source sentence, status, attempts (up to 3) and outcome; a quiz can be paused at any question and resumed after a restart with the same position, attempts and hints; and tests cover each of these.
+
+  - [ ] **2b. End-of-part summary and review list.**
+    **Done when** after a part the summary shows passed, "May need a little more review" (correct on attempt 3), failed (wrong after 3 attempts) and not tested; a question the system could not make is never shown as failed; the review list orders failed, then shaky, then not tested; each topic shows its source sentence; no reference answer is shown for an unfinished question (covered by a test); and tests cover each of these.
+
+  - [ ] **2c. Quizzes and Review sections on the dashboard.**
+    **Done when** the dashboard has a Quizzes section listing every open quiz with its originating task, status and expiry, and opening one resumes it; later parts are built in the background and show "ready" or "preparing"; a Review section lists topics with a reattempt button; not-tested topics seed the next quiz, and an idea that fails creation is retried only a couple of times before being listed as "couldn't be turned into a question"; the reference answer is not in anything sent to the page before an attempt; Nagbot does not nag during a quiz and resumes while it is paused; and tests cover each of these.
+
+  - [ ] **2d. Expiry and the text self-quiz document.**
+    **Done when** a completed quiz can export a text document (questions first, reference answers in a separate section at the end); a quiz that expires unfinished first produces that document, including its not-tested topics with their source sentences; if Nagbot was closed at expiry, the document is made on the next start before anything is deleted; the expiry length (7 or 14 days) is decided and written in DESIGN section 4; and tests cover each of these.
 
 - [ ] **3. Reminders.**
   **Done when** the dashboard can create a reminder with a due time up to 7 days ahead, up to 3 alert times (1 hour before by default), and up to about 5 items; each alert fires once; a reminder is deleted after its due time or when all items are checked; one that expires without ever alerting gives a single "expired" notice; alerts missed while Nagbot was closed show once on the next start; reminders survive a restart and count toward the 10-task limit; and tests cover these.
@@ -96,7 +110,8 @@ These are the rules the next items are built and tested against.
 
 - The reference answer is never sent to the page before I attempt the question.
 - Each question is labeled "from your notes" or "checked online", and as factual or open-ended. Open-ended ones are judged against criteria, not marked right or wrong.
-- Nagbot never nags during a quiz. A quiz has a 15-minute timer and a pause button. While paused, nagging resumes. Each question gets 3 attempts, and quiz time counts as study time.
+- Nagbot never nags during a quiz. A quiz is made of parts of 5 questions, with no fixed time limit, and can be paused at any question and resumed later. While paused, nagging resumes. Each question gets 3 attempts, and quiz time counts as study time.
+- The dashboard has a **Quizzes** section (open quizzes, the task each came from, status, expiry) and a **Review** section (topics to go back over, with a reattempt button). Not-tested topics seed the next quiz. See [quiz-summary-design.md](quiz-summary-design.md).
 
 ### Review goals (planned)
 
@@ -147,4 +162,5 @@ Still to decide: what triggers it (a notification when work hours begin, opening
 - **Google Docs.** One test showed editing a Google Doc moves its pointer file's modified time. Confirm over several edits.
 - **Online-only files.** Placeholders may not show a modified-time change until they sync.
 - **Search backend.** See D10 in DESIGN.md.
-- **Where accepted review goals are stored** and how they come back later.
+- **Where accepted review goals are stored** and how they come back later (see quiz-summary-design.md).
+- **Quiz and review expiry:** 7 days (current rule) or 14, since quizzes are now self-paced and multi-part.
