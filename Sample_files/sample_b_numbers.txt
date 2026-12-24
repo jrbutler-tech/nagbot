@@ -1,0 +1,11 @@
+Motion and Quadratic Equations: Formulas and Steps
+
+Speed is distance divided by time: v = d / t. A car that travels 150 kilometres in 2 hours has an average speed of 75 kilometres per hour. Velocity is speed with a direction. Acceleration is the change in velocity divided by the time taken, a = (v - u) / t, where u is the starting velocity and v is the final velocity.
+
+For constant acceleration there are three useful equations. The first is v = u + at. The second is s = ut + (1/2)at^2, which gives the distance s travelled. The third is v^2 = u^2 + 2as, which links velocity and distance without needing time. Near Earth's surface, the acceleration due to gravity is about 9.8 metres per second squared, so an object dropped from rest for 3 seconds reaches a speed of 29.4 metres per second.
+
+A quadratic equation has the form ax^2 + bx + c = 0, where a is not zero. The solutions are given by the quadratic formula: x = (-b plus or minus the square root of (b^2 - 4ac)) / 2a. The expression b^2 - 4ac is called the discriminant. If the discriminant is positive, there are two different real solutions. If it is zero, there is exactly one repeated real solution. If it is negative, there are no real solutions.
+
+To solve x^2 - 5x + 6 = 0, identify a = 1, b = -5, and c = 6. The discriminant is 25 - 24 = 1, so there are two real solutions: x = (5 + 1) / 2 = 3 and x = (5 - 1) / 2 = 2. These can be checked by factoring: (x - 2)(x - 3) = 0.
+
+Steps for solving a word problem: first define the unknown with a letter, then write an equation from the information given, then solve the equation, and finally check the answer against the original problem.

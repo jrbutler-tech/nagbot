@@ -1,0 +1,44 @@
+Cell Biology: Structure and Function
+
+Cells are the basic unit of life. All living things are made of one or more cells, and every cell comes from an existing cell. Prokaryotic cells, such as bacteria, have no nucleus. Eukaryotic cells, found in plants, animals, fungi, and protists, have a nucleus and other membrane-bound organelles.
+
+The nucleus stores the cell's DNA and controls gene expression. Inside the nucleus, the nucleolus assembles ribosomes. Ribosomes build proteins by joining amino acids in the order specified by messenger RNA. Some ribosomes float freely in the cytoplasm, while others are attached to the rough endoplasmic reticulum.
+
+The mitochondria are the organelles that make most of the cell's ATP through cellular respiration. They have their own small circle of DNA and an inner membrane folded into cristae, which increases the surface area for energy production. The Golgi apparatus modifies, sorts, and packages proteins and lipids for delivery to other parts of the cell or for secretion.
+
+Plant cells also contain chloroplasts, where photosynthesis converts light energy into chemical energy stored in glucose. Plant cells have a rigid cell wall made of cellulose outside the cell membrane, and a large central vacuole that stores water and helps maintain pressure inside the cell. Animal cells lack a cell wall and chloroplasts.
+
+The cell membrane is made of a phospholipid bilayer with embedded proteins. It is selectively permeable: small nonpolar molecules such as oxygen pass through easily, while ions and large molecules need transport proteins. Osmosis is the diffusion of water across a selectively permeable membrane from a region of lower solute concentration to a region of higher solute concentration.
+Motion and Quadratic Equations: Formulas and Steps
+
+Speed is distance divided by time: v = d / t. A car that travels 150 kilometres in 2 hours has an average speed of 75 kilometres per hour. Velocity is speed with a direction. Acceleration is the change in velocity divided by the time taken, a = (v - u) / t, where u is the starting velocity and v is the final velocity.
+
+For constant acceleration there are three useful equations. The first is v = u + at. The second is s = ut + (1/2)at^2, which gives the distance s travelled. The third is v^2 = u^2 + 2as, which links velocity and distance without needing time. Near Earth's surface, the acceleration due to gravity is about 9.8 metres per second squared, so an object dropped from rest for 3 seconds reaches a speed of 29.4 metres per second.
+
+A quadratic equation has the form ax^2 + bx + c = 0, where a is not zero. The solutions are given by the quadratic formula: x = (-b plus or minus the square root of (b^2 - 4ac)) / 2a. The expression b^2 - 4ac is called the discriminant. If the discriminant is positive, there are two different real solutions. If it is zero, there is exactly one repeated real solution. If it is negative, there are no real solutions.
+
+To solve x^2 - 5x + 6 = 0, identify a = 1, b = -5, and c = 6. The discriminant is 25 - 24 = 1, so there are two real solutions: x = (5 + 1) / 2 = 3 and x = (5 - 1) / 2 = 2. These can be checked by factoring: (x - 2)(x - 3) = 0.
+
+Steps for solving a word problem: first define the unknown with a letter, then write an equation from the information given, then solve the equation, and finally check the answer against the original problem.
+The Industrial Revolution: Causes and Effects
+
+The Industrial Revolution began in Britain in the second half of the eighteenth century and later spread to Europe and North America. It was a shift from hand production in homes and small workshops to machine production in factories, powered first by water and then by steam.
+
+Several conditions made Britain an early starting point. The country had large, easily mined deposits of coal and iron, which supplied fuel and raw material. Its agriculture had become more productive, so fewer workers were needed on farms and more people were available for factory work. Britain also had a stable government, a strong banking system, and a large overseas empire that provided both raw materials such as cotton and markets for finished goods.
+
+Technological change drove the process. James Watt improved the steam engine in the 1770s, making it efficient enough to power factories away from rivers. In textiles, inventions such as the spinning jenny and the power loom greatly increased the amount of cloth one worker could produce. Railways, which spread from the 1820s, cut the cost and time of moving goods and people.
+
+The effects were large and mixed. Total output and average incomes rose over time, and cities such as Manchester grew rapidly. However, many early factory workers faced long hours, low pay, and unsafe conditions, and urban housing was often crowded with poor sanitation. Child labour was common until reforms, such as the Factory Act of 1833, limited the working hours of children. These conditions led to new movements, including trade unions, which sought better pay and safer workplaces.
+
+Historians still debate how quickly the changes happened. Some argue the word revolution overstates a gradual process, because growth in output was slow at first and many traditional trades survived for decades.
+Key Terms: Basic Economics
+
+Scarcity: the basic economic problem that people have unlimited wants but resources are limited.
+Opportunity cost: the value of the next best alternative given up when a choice is made.
+Demand: the quantity of a good that buyers are willing and able to buy at each price. When price rises, quantity demanded falls, all else equal.
+Supply: the quantity of a good that sellers are willing to sell at each price. When price rises, quantity supplied rises, all else equal.
+Equilibrium price: the price at which quantity demanded equals quantity supplied.
+Inflation: a sustained rise in the general level of prices, which reduces the purchasing power of money.
+Gross domestic product (GDP): the total market value of all final goods and services produced in a country in one year.
+Monopoly: a market with a single seller and high barriers to entry, which can charge higher prices than a competitive market.
+Comparative advantage: the ability to produce a good at a lower opportunity cost than another producer. Trade lets each side specialise in what it does best.
