@@ -30,6 +30,23 @@ class LLMUnavailable(LLMError):
 class LLMBadReply(LLMError):
     """The model answered, but the answer was not usable JSON."""
 
+    def __init__(self, message: str, raw: str = "", cut_off: bool = False):
+        super().__init__(message)
+        self.raw = raw            # the model's text, so finished parts of a cut-off reply can be kept
+        self.cut_off = cut_off
+
+
+# Running totals of what the model was asked and wrote (Ollama's own token counts).
+usage = {"calls": 0, "prompt_tokens": 0, "output_tokens": 0}
+
+
+def reset_usage() -> dict:
+    """Return the totals so far and start again from zero."""
+    snapshot = dict(usage)
+    for key in usage:
+        usage[key] = 0
+    return snapshot
+
 
 def chat_json(system: str, user: str, schema: dict, temperature: float = 0.0,
               max_tokens: int = 400, timeout: int = 180) -> dict:
@@ -70,6 +87,9 @@ def chat_json(system: str, user: str, schema: dict, temperature: float = 0.0,
 
     content = ""
     if isinstance(body, dict):
+        usage["calls"] += 1
+        usage["prompt_tokens"] += int(body.get("prompt_eval_count") or 0)
+        usage["output_tokens"] += int(body.get("eval_count") or 0)
         content = (body.get("message") or {}).get("content") or ""
     try:
         return json.loads(content)
@@ -77,4 +97,5 @@ def chat_json(system: str, user: str, schema: dict, temperature: float = 0.0,
         cut = " (cut off at the length limit)" if body.get(
             "done_reason") == "length" else ""
         raise LLMBadReply(
-            f"unusable reply{cut}: {err}; it began {content[:100]!r}") from err
+            f"unusable reply{cut}: {err}; it began {content[:100]!r}",
+            raw=content, cut_off=bool(cut)) from err

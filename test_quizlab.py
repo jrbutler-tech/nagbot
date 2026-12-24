@@ -72,9 +72,26 @@ class GradingSession(unittest.TestCase):
 
     def run_session(self, typed, test_grader=1):
         class Always(FakeLLM):
+            asked = 0
+
             def __call__(self, system, user, schema, temperature=0.0, max_tokens=300):
+                if "topics" in schema["properties"]:
+                    return {"topics": [
+                        {"label": "Mitochondria make ATP", "evidence": make()["evidence"]},
+                        {"label": "Ribosomes build proteins",
+                         "evidence": "Ribosomes build proteins from amino acids."}]}
                 if "evidence" in schema["properties"]:
-                    return make()
+                    self.asked += 1
+                    if self.asked == 1:
+                        self.last = make()
+                    else:
+                        # a different idea, with its own sentence and answer
+                        self.last = make(question="Which structures build proteins from amino acids?",
+                                         answer="Ribosomes", hint="Think about protein building.",
+                                         evidence="Ribosomes build proteins from amino acids.")
+                    return self.last
+                if set(schema["properties"]) == {"answer"}:
+                    return {"answer": self.last["answer"]}
                 return super().__call__(system, user, schema, temperature, max_tokens)
 
         keys = iter(typed)

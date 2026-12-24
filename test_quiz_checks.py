@@ -131,5 +131,51 @@ class DraftShape(unittest.TestCase):
         self.assertEqual(qc.pick_excerpt("short notes", 1000), "short notes")
 
 
+class RepeatsAndPartialHintLeaks(unittest.TestCase):
+    def test_a_reworded_copy_of_an_earlier_question_is_a_repeat(self):
+        old = ["How does the folding of the inner membrane into cristae relate to ATP production?"]
+        self.assertTrue(qc.repeats("How does the folding of the inner membrane into cristae "
+                                   "relate to the mitochondria's role in producing ATP?", old)[0])
+
+    def test_a_long_restatement_of_a_short_question_is_a_repeat(self):
+        old = ["Why does scarcity force people to make choices?"]
+        self.assertTrue(qc.repeats("How does the existence of scarcity force individuals to make "
+                                   "choices, and what specific value do they sacrifice?", old)[0])
+
+    def test_a_different_question_is_not_a_repeat(self):
+        old = ["How does the folding of the inner membrane into cristae relate to ATP production?"]
+        self.assertFalse(qc.repeats("What does the nucleolus do inside the nucleus?", old)[0])
+
+    def test_a_hint_that_hands_over_most_of_a_long_answer_leaks(self):
+        leaks, _ = qc.hint_leaks(
+            "How does the structure of cristae relate to the function of mitochondria?",
+            "Look up terms like 'surface area' and 'energy production'.",
+            "Cristae increase surface area for energy production.")
+        self.assertTrue(leaks)
+
+    def test_a_hint_with_only_the_questions_own_words_is_fine(self):
+        leaks, _ = qc.hint_leaks(
+            "Which organelle makes most of a cell's ATP?",
+            "Think about cellular respiration.", "The mitochondria")
+        self.assertFalse(leaks)
+
+
+class CleanNotes(unittest.TestCase):
+    def test_hyphenated_line_breaks_are_rejoined_and_bullets_dropped(self):
+        text = "\u2022 Photosynthesis happens in the chloro-\nplasts of plant cells.\n\n\u2022 Second point."
+        cleaned = qc.clean_notes(text)
+        self.assertIn("Photosynthesis happens in the chloroplasts of plant cells.", cleaned)
+        self.assertNotIn("\u2022", cleaned)
+
+    def test_wrapped_lines_become_one_paragraph_and_page_numbers_go(self):
+        cleaned = qc.clean_notes("The cell wall is made\nof cellulose.\n\nPage 42\n\nNext idea here.")
+        self.assertIn("The cell wall is made of cellulose.", cleaned)
+        self.assertNotIn("Page 42", cleaned)
+
+    def test_plain_notes_are_unchanged_in_substance(self):
+        text = "First paragraph here.\n\nSecond paragraph here."
+        self.assertEqual(qc.clean_notes(text), text)
+
+
 if __name__ == "__main__":
     unittest.main()

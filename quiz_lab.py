@@ -26,6 +26,7 @@ from pathlib import Path
 
 import llm
 import quiz_engine as engine
+from plan_lab import describe_plan
 from quiz_engine import CreateResult, Verdict
 
 ATTEMPTS = 3
@@ -165,9 +166,15 @@ def ask_choice(prompt: str, letters: str) -> str:
             return reply[0]
 
 
-def show_trace(result: CreateResult) -> None:
+def show_trace(result: CreateResult, detail: bool = False) -> None:
     for r in result.rejections:
         print(f"    draft {r.draft} rejected: {r.check}: {r.reason}")
+        if detail and r.text:
+            print(f"        {r.text}")
+    if detail:
+        for draft, passed, said in result.evaluations:
+            print(f"    draft {draft} fact checker: {'supported' if passed else 'NOT supported'}"
+                  f" - {said or '(no reason given)'}")
 
 
 def reveal(q) -> None:
@@ -275,37 +282,52 @@ def check_grader(q, tally: Tally) -> None:
 
 
 def run_batch(notes: str, args) -> None:
-    asked: list[str] = []
-    tally = Tally(requested=args.batch)
-    accepted = []
-    print(
-        f"Making {args.batch} questions with {llm.MODEL} ({args.difficulty})...")
-    for number in range(1, args.batch + 1):
-        started = time.time()
-        result = engine.create_question(notes, args.difficulty, avoid=asked)
-        took = time.time() - started
+    tally = Tally()
+    print(f"Reading the notes with {llm.MODEL} to find the distinct ideas...")
+    plan_started = time.time()
+    done = {"n": 0}
+
+    def progress(topic, result) -> None:
+        done["n"] += 1
+        tally.requested += 1
+        took = time.time() - done.setdefault("t", plan_started)
+        done["t"] = time.time()
         tally.seconds.append(took)
         tally.drafts += result.drafts
         tally.calls += result.calls
         tally.rejections.update(r.check for r in result.rejections)
         tally.problems.update(result.problems)
         if result.question:
-            tally.accepted += 1
-            accepted.append(result.question)
-            asked.append(result.question.question)
-            print(
-                f"#{number} ok in {took:.0f}s, {result.drafts} draft(s): {result.question.question}")
+            print(f"#{done['n']} [{topic.label}] ok in {took:.0f}s, {result.drafts} draft(s): "
+                  f"{result.question.question}")
             if args.reveal and not args.grade:
-                show_trace(result)
+                show_trace(result, detail=True)
                 reveal(result.question)
         else:
-            print(f"#{number} FAILED after {result.drafts} drafts in {took:.0f}s")
-            show_trace(result)
+            print(f"#{done['n']} [{topic.label}] FAILED after {result.drafts} drafts in {took:.0f}s")
+            show_trace(result, detail=args.reveal)
+
+    quiz = engine.make_questions(notes, args.difficulty, args.batch, progress=progress)
+    accepted = quiz.questions
+    tally.accepted = len(accepted)
+    tally.calls += quiz.plan.calls
+    plan = quiz.plan
+    print(f"\nIdeas found in the notes: {quiz.topics_found}"
+          f" (asked for up to {args.batch} questions)")
+    for line in describe_plan(plan, verbose=args.reveal):
+        print(f"    plan: {line}")
+    if not args.reveal:
+        for label, why in plan.dropped:
+            print(f"    plan dropped '{label}': {why}")
+    if quiz.topics_found < args.batch:
+        print("Fewer ideas than questions asked for: that is fine, no idea is repeated to reach the number.")
+    for q in quiz.duplicates:
+        print(f"    review dropped (same answer as an earlier question): {q.question}")
 
     print("\n--- generation summary ---")
-    print(
-        f"drafts written: {tally.drafts} (about {tally.drafts / args.batch:.1f} per question)")
-    print(f"model calls: {tally.calls}, total time {sum(tally.seconds):.0f}s")
+    print(f"questions made: {len(accepted)} from {tally.requested} idea(s) tried; "
+          f"drafts written: {tally.drafts}")
+    print(f"model calls: {tally.calls}, total time {time.time() - plan_started:.0f}s")
     if tally.rejections:
         print("drafts rejected, by check:")
         for check, count in tally.rejections.most_common():
