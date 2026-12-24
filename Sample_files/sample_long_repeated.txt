@@ -1,0 +1,42 @@
+BIO 110 - Photosynthesis and Cellular Respiration (all lectures)
+
+LECTURE 3: PHOTOSYNTHESIS
+
+Photosynthesis is the process by which plants, algae, and some bacteria convert light energy into chemical energy stored in glucose. In plants it takes place in the chloroplasts, which contain a green pigment called chlorophyll. Chlorophyll absorbs mostly red and blue light and reflects green light, which is why leaves look green.
+
+The process has two stages. The light-dependent reactions happen in the thylakoid membranes. They use light to split water, which releases oxygen as a by-product, and they make ATP and NADPH. The Calvin cycle happens in the stroma. It uses the ATP and NADPH to fix carbon dioxide into a three-carbon sugar, which is later built into glucose. The Calvin cycle does not need light directly, but it depends on the products of the light reactions.
+
+The overall equation is 6CO2 + 6H2O + light energy -> C6H12O6 + 6O2. Carbon dioxide enters the leaf through tiny pores called stomata, and oxygen leaves through them. Guard cells open and close the stomata, and a plant closes them in hot, dry conditions to save water, which also slows photosynthesis because less carbon dioxide gets in.
+
+Three factors limit the rate of photosynthesis: light intensity, carbon dioxide concentration, and temperature. Raising any one of them increases the rate until another factor becomes limiting. Above a certain temperature, the enzymes involved are damaged and the rate falls sharply.
+
+LECTURE 4: CELLULAR RESPIRATION
+
+Cellular respiration is the process by which cells release the energy stored in glucose and use it to make ATP. The overall equation is C6H12O6 + 6O2 -> 6CO2 + 6H2O + energy, which is the reverse of photosynthesis. Respiration happens in all living cells, in plants as well as animals, not only in cells that lack chloroplasts.
+
+It has three main stages. Glycolysis happens in the cytoplasm and splits one glucose molecule into two molecules of pyruvate, making a small net gain of 2 ATP. The Krebs cycle happens in the matrix of the mitochondria and breaks pyruvate down, releasing carbon dioxide and loading carrier molecules with electrons. The electron transport chain, on the inner mitochondrial membrane, uses those electrons to make most of the ATP, about 26 to 28 molecules, and oxygen is the final electron acceptor, which forms water.
+
+Without oxygen, cells can only use glycolysis, and they carry on with fermentation. In animal muscle, fermentation makes lactic acid. In yeast, it makes ethanol and carbon dioxide. Fermentation makes far less ATP than aerobic respiration, only 2 per glucose.
+
+LECTURE 5: RECAP AND LINKS
+
+Photosynthesis and respiration are linked in a cycle. The glucose and oxygen made by photosynthesis are the inputs to respiration, and the carbon dioxide and water made by respiration are the inputs to photosynthesis. Photosynthesis stores energy, and respiration releases it. Plants do both, making their own glucose in the chloroplasts and breaking it down in the mitochondria.
+
+Remember that the light reactions occur in the thylakoids and make ATP and NADPH, and the Calvin cycle occurs in the stroma and makes sugar. Chlorophyll is the pigment that captures light, and it is green because it reflects green light. Stomata let carbon dioxide in and oxygen out, and guard cells control them.
+
+STUDY SHEET (condensed)
+
+- Photosynthesis: chloroplasts. Light energy -> chemical energy (glucose).
+- Light reactions: thylakoid membranes. Split water, release O2, make ATP and NADPH.
+- Calvin cycle: stroma. Fixes CO2 into sugar using ATP and NADPH.
+- Limiting factors: light, CO2, temperature.
+- Respiration: all cells. Glucose + oxygen -> CO2 + water + ATP.
+- Glycolysis: cytoplasm, 2 ATP. Krebs cycle: mitochondrial matrix. Electron transport chain: inner membrane, most ATP (26 to 28).
+- No oxygen: fermentation. Muscle makes lactic acid, yeast makes ethanol and CO2. Only 2 ATP.
+- Stomata: pores for gas exchange, controlled by guard cells.
+
+EXAM REVIEW QUESTIONS I SHOULD KNOW
+
+Where does the Calvin cycle take place? In the stroma of the chloroplast. What do the light reactions produce? ATP, NADPH, and oxygen. Why are leaves green? Chlorophyll reflects green light. Where is most ATP made in respiration? At the electron transport chain on the inner mitochondrial membrane. What is the final electron acceptor? Oxygen, which forms water. What happens in muscles without oxygen? Fermentation makes lactic acid. Why do plants close stomata in hot weather? To save water, though this slows photosynthesis.
+
+Extra fact only in my reading: C4 plants such as maize have a special leaf structure that concentrates carbon dioxide around the enzyme that fixes it, which lets them photosynthesise efficiently in hot, bright conditions.

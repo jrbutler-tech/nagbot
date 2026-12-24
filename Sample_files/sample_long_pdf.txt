@@ -1,0 +1,214 @@
+The French Revolution: Causes, Course, and Consequences
+
+The French Revolution began in 1789 and ended in 1799 when
+Napoleon Bonaparte seized power. It overthrew the monarchy,
+ended the privileges of the nobility and the Church, and
+spread the ideas of liberty and equality across Europe.
+
+France before the revolution was divided into three estates.
+The First Estate was the clergy, the Second Estate was the nob-
+ility, and the Third Estate was everyone else, which made
+up about 97 percent of the population. The first two estates
+owned much of the land and paid few taxes, while the Third
+Estate paid most of the taxes and had little political power.
+Each estate had one vote in the Estates General, so the two
+privileged estates could always outvote the Third.
+
+Several long-term causes built up pressure. The French state
+was close to bankruptcy, partly because it had paid for wars,
+including its support for the American Revolution. A series of
+poor harvests in the 1780s raised the price of bread, and many
+families spent most of their income on it. Enlightenment
+thinkers such as Rousseau and Voltaire argued that governments
+should rest on the consent of the governed and that people had
+natural rights, and these ideas spread through pamphlets and
+cafes.
+
+[Figure 3.1: see textbook]
+
+King Louis XVI called the Estates General in May 1789 to
+approve new taxes, the first time it had met since 1614. The
+Third Estate demanded that votes be counted by head and not by est-
+ate. When this was refused, its delegates declared
+themselves the National Assembly in June 1789 and swore the
+Tennis Court Oath, promising not to separate until France had
+a constitution.
+
+On 14 July 1789, a crowd stormed the Bastille, a royal prison
+in Paris that symbolised royal power. In August the National Ass-
+embly issued the Declaration of the Rights of Man and of
+the Citizen, which stated that men are born free and equal in
+rights and that sovereignty belongs to the nation. In October
+a crowd of Parisian women marched to Versailles and forced the
+royal family to move to Paris.
+
+The Assembly then reshaped the country. It abolished feudal pri-
+vileges, took over Church lands to pay the state's debts,
+
+Page 1                              HIST/CHEM Course Reader
+
+and passed the Civil Constitution of the Clergy in 1790, which
+made priests employees of the state. This split the country,
+because many French people, especially in the countryside,
+remained loyal to the Catholic Church.
+
+In June 1791 the royal family tried to flee France but was
+caught at Varennes and brought back. This destroyed trust in
+the king. France declared war on Austria in April 1792, and
+military defeats made the revolution more radical. In August
+1792 a crowd attacked the Tuileries Palace, the monarchy was
+suspended, and in September France became a republic. Louis
+XVI was tried for treason and executed by guillotine in Jan-
+uary 1793.
+
+The most violent phase was the Reign of Terror, from 1793 to
+1794. The Committee of Public Safety, led by Maximilien Rob-
+espierre, used the Revolutionary Tribunal to try suspected
+enemies of the revolution. About 17,000 people were officially
+executed, and many more died in prison or without trial. The
+Terror ended when Robespierre himself was arrested and
+executed in July 1794.
+
+After the Terror, a five-man Directory governed France from
+1795 but was corrupt and unpopular. In 1799 Napoleon
+Bonaparte, a successful general, overthrew the Directory in a
+coup and made himself First Consul. In 1804 he crowned himself Emp-
+eror. His Napoleonic Code kept key revolutionary gains,
+such as equality before the law and the end of feudal
+privileges, while restoring strong central authority.
+
+The revolution had lasting effects. It showed that a monarch
+could be removed by the people, it made nationalism a powerful
+force, and it inspired later movements for democracy and rig-
+hts. Historians still disagree about whether its violence
+was unavoidable and whether its gains justified its costs.
+
+General Chemistry Review: Moles, Gases, Acids, and Equilibrium
+
+The mole is the unit for amount of substance. One mole
+contains 6.022 x 10^23 particles, a number called Avogadro's
+number. The molar mass of a substance is the mass of one mole
+of it in grams, and it is numerically equal to the relative
+formula mass. The number of moles is found with n = m / M,
+where m is the mass in grams and M is the molar mass in grams
+
+Page 2                              HIST/CHEM Course Reader
+
+per mole. For example, 36 g of water, which has a molar mass
+of 18 g/mol, is 2 moles.
+
+A balanced chemical equation shows the ratio in which sub-
+stances react. In 2H2 + O2 -> 2H2O, two moles of hydrogen
+react with one mole of oxygen to give two moles of water. This
+ratio is used to calculate the mass of product from the mass
+of reactant, which is called stoichiometry. The limiting
+reagent is the reactant that is used up first, and it decides
+how much product can form. The percentage yield is the actual
+yield divided by the theoretical yield, multiplied by 100.
+
+For gases, the ideal gas law is PV = nRT, where P is pressure,
+V is volume, n is the number of moles, R is the gas constant,
+and T is the temperature in kelvin. The temperature in kelvin
+equals the temperature in degrees Celsius plus 273. Boyle's
+law states that at constant temperature the pressure of a gas
+is inversely proportional to its volume, so P1V1 = P2V2.
+Charles's law states that at constant pressure the volume of a
+gas is directly proportional to its temperature in kelvin, so
+V1/T1 = V2/T2. At standard temperature and pressure, one mole
+of any ideal gas occupies 22.4 litres.
+
+An acid is a substance that donates a proton (H+) in water,
+and a base is a substance that accepts a proton. The pH scale
+measures acidity: pH = -log[H+], where [H+] is the hydrogen
+ion concentration in moles per litre. A solution with pH below
+7 is acidic, pH 7 is neutral, and pH above 7 is basic. Each
+change of one pH unit is a tenfold change in hydrogen ion
+concentration, so a solution at pH 3 is ten times more acidic
+than one at pH 4.
+
+Strong acids such as hydrochloric acid ionise completely in
+water, while weak acids such as ethanoic acid ionise only par-
+tly. A neutralisation reaction occurs when an acid reacts
+with a base to form a salt and water, for example HCl + NaOH
+-> NaCl + H2O. In a titration, a solution of known con-
+centration is added to a measured volume of another
+solution until an indicator shows that the reaction is
+complete, which is called the end point. The unknown con-
+centration can then be found from c1V1 = c2V2 when the
+reaction is one to one.
+
+Page 3                              HIST/CHEM Course Reader
+
+
+Many reactions are reversible, meaning products can turn back
+into reactants. A reversible reaction reaches dynamic
+equilibrium when the forward and reverse reactions occur at
+the same rate, so the concentrations stay constant although
+both reactions continue. For a reaction aA + bB <-> cC + dD,
+the equilibrium constant is Kc = [C]^c [D]^d / ([A]^a [B]^b).
+A large Kc means that the products are favoured at equ-
+ilibrium.
+
+Le Chatelier's principle says that if a change is made to a
+system at equilibrium, the system shifts to oppose the change.
+Adding more reactant shifts the equilibrium towards the
+products. Increasing the pressure shifts a gas equilibrium
+towards the side with fewer moles of gas. Raising the tem-
+perature shifts the equilibrium in the direction of the
+endothermic reaction. A catalyst speeds up both the forward
+and reverse reactions equally, so it makes equilibrium arrive
+sooner but does not change its position or the value of Kc.
+
+The rate of a reaction is how fast reactants are used up or
+products form. Rates increase with higher concentration,
+higher temperature, greater surface area of a solid, and the
+presence of a catalyst. Collision theory explains this:
+particles must collide with at least the activation energy and
+with the correct orientation for a reaction to occur. Raising
+the temperature increases both how often particles collide and
+the share of collisions that have enough energy.
+
+The Industrial Revolution: Causes and Effects
+
+The Industrial Revolution began in Britain in the second half
+of the eighteenth century and later spread to Europe and North Ame-
+rica. It was a shift from hand production in homes and
+small workshops to machine production in factories, powered
+first by water and then by steam.
+
+Several conditions made Britain an early starting point. The
+country had large, easily mined deposits of coal and iron,
+which supplied fuel and raw material. Its agriculture had
+become more productive, so fewer workers were needed on farms
+and more people were available for factory work. Britain also
+had a stable government, a strong banking system, and a large ove-
+rseas empire that provided both raw materials such as
+
+Page 4                              HIST/CHEM Course Reader
+
+cotton and markets for finished goods.
+
+Technological change drove the process. James Watt improved
+the steam engine in the 1770s, making it efficient enough to
+power factories away from rivers. In textiles, inventions such
+as the spinning jenny and the power loom greatly increased the
+amount of cloth one worker could produce. Railways, which
+spread from the 1820s, cut the cost and time of moving goods
+and people.
+
+The effects were large and mixed. Total output and average
+incomes rose over time, and cities such as Manchester grew
+rapidly. However, many early factory workers faced long hours,
+low pay, and unsafe conditions, and urban housing was often
+crowded with poor sanitation. Child labour was common until
+reforms, such as the Factory Act of 1833, limited the working
+hours of children. These conditions led to new movements,
+including trade unions, which sought better pay and safer
+workplaces.
+
+Historians still debate how quickly the changes happened. Some
+argue the word revolution overstates a gradual process,
+because growth in output was slow at first and many tra-
+ditional trades survived for decades.
+
+

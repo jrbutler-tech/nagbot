@@ -1,0 +1,58 @@
+PSYCH 101 - MEMORY AND LEARNING (slides outline)
+
+I. Memory systems
+  A. Sensory memory
+    - holds raw sensory input for a very short time
+    - visual (iconic) lasts under a second; auditory (echoic) lasts a few seconds
+  B. Short-term (working) memory
+    - holds about 7 items, plus or minus 2 (Miller, 1956)
+    - lasts roughly 20 to 30 seconds without rehearsal
+    - chunking groups items into larger units to hold more
+  C. Long-term memory
+    - effectively unlimited capacity and duration
+    - explicit (declarative): facts (semantic) and events (episodic)
+    - implicit (non-declarative): skills (procedural), priming, conditioning
+
+II. Encoding, storage, retrieval
+  A. Encoding = getting information in
+    - deeper, meaning-based processing gives better recall than shallow processing (Craik and Lockhart)
+    - the spacing effect: spread-out study beats cramming
+  B. Storage = keeping information over time
+  C. Retrieval = getting information out
+    - recall vs recognition: recognition is usually easier (multiple choice vs essay)
+    - encoding specificity: recall is best when the context matches the learning context
+
+III. Forgetting
+  A. Ebbinghaus forgetting curve: most forgetting happens soon after learning, then levels off
+  B. Interference
+    - proactive: old learning blocks new learning
+    - retroactive: new learning blocks old learning
+  C. Retrieval failure: information is stored, but cues are missing (tip-of-the-tongue)
+  D. Amnesia
+    - anterograde: cannot form new memories (patient H.M.)
+    - retrograde: cannot recall old memories
+
+IV. Classical conditioning (Pavlov)
+  - neutral stimulus + unconditioned stimulus (US) -> unconditioned response (UR)
+  - after pairing, neutral stimulus becomes conditioned stimulus (CS) -> conditioned response (CR)
+  - acquisition, extinction, spontaneous recovery
+  - generalisation vs discrimination
+  - Little Albert (Watson): conditioned fear of a white rat
+
+V. Operant conditioning (Skinner)
+  - behaviour shaped by consequences
+  - reinforcement increases behaviour; punishment decreases it
+    - positive = add something; negative = remove something
+    - e.g. negative reinforcement: seat belt alarm stops when you buckle up
+  - schedules of reinforcement
+    - fixed ratio, variable ratio (most resistant to extinction, e.g. slot machines)
+    - fixed interval, variable interval
+  - law of effect (Thorndike)
+
+VI. Observational learning (Bandura)
+  - Bobo doll study: children imitated aggressive adult models
+  - four steps: attention, retention, reproduction, motivation
+  - vicarious reinforcement: learning from watching others rewarded or punished
+
+TODO: add cognitive maps (Tolman) and latent learning
+Exam: 40 multiple choice + 2 short essays

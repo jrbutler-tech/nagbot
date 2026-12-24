@@ -1,0 +1,25 @@
+PHYSICS FORMULA SHEET AND NOTES: FORCES, ENERGY, WAVES, CIRCUITS
+
+Newton's first law: an object stays at rest or moves at constant velocity unless a resultant force acts on it. Newton's second law: F = ma, where F is the resultant force in newtons, m is mass in kilograms, and a is acceleration in metres per second squared. Newton's third law: when object A exerts a force on object B, B exerts an equal and opposite force on A.
+
+Weight is the force of gravity on a mass: W = mg, where g is about 9.8 N/kg near Earth's surface. A 5 kg mass has a weight of 49 N. Friction opposes motion, and the maximum friction force is F = mu N, where mu is the coefficient of friction and N is the normal force.
+
+Momentum is p = mv, in kilogram metres per second. In a collision with no external force, the total momentum is conserved. Impulse is the change in momentum, and it equals force times time: F t = m v - m u. This is why a longer stopping time, as with an airbag, reduces the force.
+
+Work done is W = F d cos(theta), where theta is the angle between the force and the direction of movement. One joule is the work done when a force of one newton moves an object one metre. Power is the rate of doing work: P = W / t, measured in watts.
+
+Kinetic energy is KE = (1/2) m v^2. Gravitational potential energy near Earth is PE = m g h. Energy is never created or destroyed, it only changes form, so for a falling object with no air resistance, m g h = (1/2) m v^2 at the bottom. A ball dropped from 20 m therefore reaches v = sqrt(2 g h), about 19.8 m/s.
+
+Hooke's law for a spring: F = k x, where k is the spring constant and x is the extension. The energy stored in a stretched spring is (1/2) k x^2.
+
+Circular motion needs a force towards the centre, the centripetal force: F = m v^2 / r. Centripetal acceleration is a = v^2 / r. The speed of an object in uniform circular motion is constant, but its velocity changes because its direction changes.
+
+Waves transfer energy without transferring matter. The wave speed is v = f lambda, where f is frequency in hertz and lambda is wavelength in metres. The period is T = 1 / f. In a transverse wave, the oscillations are at right angles to the direction of travel, as with light and water ripples. In a longitudinal wave, the oscillations are parallel to the direction of travel, as with sound. Light travels at about 3.0 x 10^8 m/s in a vacuum, and sound travels at about 340 m/s in air.
+
+Refraction is the change in direction of a wave when it enters a different medium. Snell's law is n1 sin(theta1) = n2 sin(theta2). Total internal reflection occurs when light travels from a denser to a less dense medium at an angle beyond the critical angle, where sin(c) = n2 / n1. Optical fibres use total internal reflection.
+
+Electric current is the rate of flow of charge: I = Q / t, in amperes. Potential difference is the energy transferred per unit charge: V = W / Q, in volts. Ohm's law states that for a resistor at constant temperature, V = I R, where R is resistance in ohms. A 12 V supply across a 4 ohm resistor gives a current of 3 A.
+
+In a series circuit, the same current flows through every component, the voltages add up, and the total resistance is R = R1 + R2 + R3. In a parallel circuit, the voltage across each branch is the same, the currents add up, and the total resistance is given by 1/R = 1/R1 + 1/R2 + 1/R3. Adding a resistor in parallel always lowers the total resistance.
+
+Electrical power is P = I V = I^2 R = V^2 / R. The energy transferred is E = P t. A 2 kW kettle used for 3 minutes (180 s) transfers 360,000 J, which is 360 kJ.
