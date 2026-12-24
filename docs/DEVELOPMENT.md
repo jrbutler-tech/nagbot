@@ -18,7 +18,9 @@ No Ollama or network is needed. The model calls are tested with a scripted fake 
 
 `python nagbot.py` runs a bare terminal version (`work 60`, `break 15`, `status`). It skips the ledger and task files, so nothing it does is saved.
 
-To measure the real model, follow [QUIZ_EVALUATION.md](../QUIZ_EVALUATION.md). It uses `quiz_lab.py` and the notes in `sample_notes/`.
+To measure the real model, follow [QUIZ_EVALUATION.md](../QUIZ_EVALUATION.md). It uses `quiz_lab.py` and the notes in `Sample_files/`.
+
+To look at, or compare, how notes are planned into ideas without writing questions, use `plan_lab.py` (see [QUIZ_EVALUATION.md](../QUIZ_EVALUATION.md)). A comparison run takes 30 to 60 minutes and writes its results to `docs/experiments/`, so a later session can read what was measured. **The model gives different plans from run to run** (the same prompt gave 11 and 16 ideas once), so use `--repeat 3` or more before concluding that one strategy is better. `Sample_files/expected_ideas.json` is the author's list of ideas each file should yield, and is used only to score plans.
 
 ## Adding a feature
 
@@ -65,4 +67,4 @@ The outer repository ignores `devlog/`, so the two never mix.
 
 ## What stays out of the repository
 
-The `.gitignore` keeps these out: the environment (`.conda/`), caches, personal notes (`private_notes/`, `notes*.txt`, `all_notes.txt`, `my_notes.txt`), filled-in evaluation records that quote personal notes (`evaluations/private/`), and the development log. The sample notes in `sample_notes/` are written for the project and are fine to publish.
+The `.gitignore` keeps these out: the environment (`.conda/`), caches, personal notes (`private_notes/`, `notes*.txt`, `all_notes.txt`, `my_notes.txt`), filled-in evaluation records that quote personal notes (`evaluations/private/`), and the development log. The sample notes in `Sample_files/` are written for the project and are fine to publish.

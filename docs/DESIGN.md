@@ -42,11 +42,12 @@ What it deliberately is not:
 | `nagbot_brain.py` | Reply box: turns a typed sentence into one validated action using the local model |
 | `dashboard.py`, `dashboard.html` | A local web server with a small JSON API, and the page it serves |
 | `quiz_checks.py` | Rule-based quiz checks: no model, no network |
-| `quiz_engine.py` | Question Creator, Verifier, Prober, and the review list |
+| `quiz_engine.py` | Planner, Question Creator, fact-checking Evaluator, Verifier, Prober, and the review list |
 | `llm.py` | The one place that calls the local model and returns JSON |
 | `quiz_lab.py` | Terminal tool to try and measure the quiz |
+| `plan_lab.py` | Terminal tool to see and compare how notes are planned (planning only). Results are saved in `docs/experiments/` |
 | `devlog.py`, `.gitmessage` | Helper for the private development log, and the commit message template |
-| `test_*.py`, `sample_notes/` | The tests, and sample notes for trying the quiz |
+| `test_*.py`, `Sample_files/` | The tests, and sample notes for trying the quiz (with `expected_ideas.json`, the ideas each file should yield) |
 
 New features get their own file and are wired in through `nagbot_app.py`.
 
@@ -143,6 +144,24 @@ A question is written from the student's notes and must survive these checks, in
    A reworded evidence quote is repaired to the closest sentence in the notes before the quote check, rather than rejected.
 6. **Blind answer (model).** The model answers the question from the notes without seeing the reference answer. If it can't, or disagrees, the draft is thrown away.
 
+### D5a. Plan the ideas first, then ask once per idea (DEV-013)
+
+Letting the model pick what to ask about, one draft at a time, gave near-duplicate questions and made it quote sentences badly. So the work is split into three separate roles:
+
+1. **Planner (model, then code).** One call per piece of the notes lists the distinct ideas, each with a 3 to 6 word label and an exact sentence from the notes. Code then verifies every quote (repairing reworded ones), drops instructions and to-do lines (they are real quotes, so the quote check alone would pass them), and merges two topics that cite nearly the same sentence or share their label words. Duplicates are judged by code, not the model, because a small model is unreliable at "is this similar?".
+2. **Creator (model).** Writes one question for one idea, from that idea's own sentence. The topic's checked sentence replaces whatever evidence the model typed.
+3. **Evaluator (a separate model call, different job).** A fact checker that sees only the question, answer and evidence, never the notes or the writer's reasoning, and answers one yes/no: does this evidence state this answer? This is aimed at hallucinated answers that are plausible but not in the notes. It sits on top of the code checks and the blind answer, and it is a different line of thinking from the writer's.
+
+**Planning big notes.** Each idea records where its quote sits in the notes. Notes are read in blocks of at most about 2,500 characters (one block for short notes), each told which ideas are already listed, because the model lists only about 16 to 25 ideas per call. A cut-off reply keeps its finished ideas and resumes after the last sentence used. A repair step looks again at untouched stretches, and runs automatically when the notes are longer than 5,000 characters. Repeated tests (3 runs each) show it finds 3 to 4 more of the expected ideas on notes over about 6,000 characters for 10 to 25% more time, and nothing on notes under about 4,000 characters. Results are in [experiments/plan-strategy.md](experiments/plan-strategy.md); the first single-run report is plan-strategy-run1.md.
+
+**The evaluator is visible.** The fact checker writes a one-sentence reason before its verdict, and `quiz_lab.py --reveal` shows every draft's verdict, reason and text.
+
+**Honest count.** The quiz makes at most one question per idea, so it can return fewer than asked. If the notes teach three ideas, it makes up to three questions and says so. A question is never forced, and an idea is never reused to reach a number. After the questions are made, a code-only review drops a question whose answer is nearly the same as an earlier one.
+
+**Single idea per question, for now.** Questions that tie several ideas together (harder, more abstract, with a scenario) are deferred: they need several quotes in the model's context and a looser answer-support check. Difficulty is a tendency, not a box: any level may touch more than one idea, but nothing is built to require it yet.
+
+**Known limits.** One bad plan affects the whole quiz. The planner can still pad, over-merge two facts in one sentence, or give broad labels. Notes with only a few ideas give few questions, by design.
+
 Up to four drafts are tried. If none pass, no question is shown, and the app asks for more or different material.
 
 Safeguards around it:
@@ -212,7 +231,8 @@ The server listens on `127.0.0.1` only. It checks the `Host` header, which block
 
 ## 6. Testing
 
-- **Unit tests.** They cover the quiz rules (including leaks across question and hint, invented evidence, and long answers), the pipeline using a **scripted fake model that supplies bad drafts on purpose**, model failures such as cut-off replies, the lab's report logic, file search, and the log helper. They need no Ollama and no network. Run them with `python -m unittest -v`.
+- **Unit tests.** They cover the quiz rules (including leaks across question and hint, invented evidence, long answers, repeats, and PDF-style text cleaning), the planner (block splitting, quote ranges, cut-off recovery, repair, conservative merging, spread across the notes), the pipeline using a **scripted fake model that supplies bad drafts on purpose**, model failures such as cut-off replies, the lab's report logic, file search, and the log helper. They need no Ollama and no network. Run them with `python -m unittest -v`.
+- **Planning experiments.** `plan_lab.py --compare --repeat 3` runs every planning strategy on the sample files and saves the results in `docs/experiments/`. Because the model's plans vary between runs, conclusions need repeated runs: a single run once suggested repair was not worth its cost, and three runs showed it helps on notes over about 6,000 characters.
 - **Measured quality.** `quiz_lab.py --grade` produces a pass or fail report against numeric targets: zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers, among others. Leaks can't be fully ruled out by rules, so a person judges them, and zero in 20 questions only shows the true rate is probably below about 15%.
 - **Not in the suite.** The dashboard was checked with a headless browser during development, but those checks aren't automated yet. The menu bar app, real Spotlight search, and the real model are only exercised on a Mac with Ollama running.
 - **Bug workflow.** Fix a bug with a test that fails before the fix and passes after, when possible.
@@ -220,7 +240,12 @@ The server listens on `127.0.0.1` only. It checks the `Host` header, which block
 ## 7. Known limitations
 
 - **File timing.** Detection depends on when a file's modified time moves. Cloud lag, batched backups, pointer files, and online-only placeholders can all delay or hide work. Raising GoodNotes' backup frequency helps.
-- **A small model may not be good enough.** Whether it is hasn't been measured on the real model yet. That is the current milestone.
+- **A small model may not be good enough.** Generation now passes about 75 to 100% of attempted ideas on the sample files, but the graded run (leaks, correct answers, grader) has not been repeated since the redesign. That is the current milestone.
+- **The planner lists only about 16 to 25 ideas per call,** whatever the context window, so notes are read in blocks of at most 2,500 characters. Even the best strategy left roughly a quarter of the substantive sentences untouched, and nobody has judged how many of those were real ideas.
+- **Plans vary from run to run** with the same input, and the idea lists used to score them are the author's own.
+- **Glossary and formula notes are weak spots.** A definition is quoted without its term ("the basic economic problem..." not "Scarcity: ..."), so the answer is not in the evidence. Evidence under 25 characters, such as `v = u + at`, is dropped, and the key-word checks ignore symbols and one-letter names, so they are blind on formulas. See DEV-017 and DEV-018.
+- **Abstract answers fail the answer-support check** (60% of the answer's key words must be in the evidence). Deferred (DEV-019).
+- **The interactive quiz in the lab** still writes one question at a time on the older path, without the plan.
 - **Plain-text notes only** for the quiz. Handwriting (GoodNotes) and Google Docs aren't readable as text by a model yet.
 - **Notification icon.** Banners come from `osascript`, which can't set an icon, so they show Script Editor's. A custom icon needs a packaged app.
 - **macOS only.** It relies on the menu bar toolkit and Spotlight.

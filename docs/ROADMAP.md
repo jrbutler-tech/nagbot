@@ -19,8 +19,11 @@ What is built, what comes next, and how to tell when each thing is finished. The
 ## Next, in order
 
 - [ ] **1. Evaluate the quiz on the real model.**
+  *Design change (DEV-013):* plan ideas first, one question per idea, separate evaluator; multi-idea questions deferred. See DESIGN D5a and `docs/experiments/`.
   *Progress (2026-12-23, DEV-012):* generation went from 0 of 10 to 8 of 10 on the sample notes after the leak-check fix. Still to do: the graded run, my own notes, repeated questions in a batch, and the remaining "answer support" rejections.
   **Done when** the report in [QUIZ_EVALUATION.md](../QUIZ_EVALUATION.md) meets every target on the sample notes **and** on at least one set of my own notes, and the extra checks (too-short notes, hostile notes, model off, cheating answers, repeats, difficulty) behave as listed.
+
+  *Open before this item can be ticked:* the graded run on the redesigned pipeline; evidence types (textual, mathematical, structured) so definitions keep their term and short formulas are not dropped (DEV-017, DEV-018); a person reading the fact checker's vetoes; moving the interactive quiz onto the plan; testing the repair threshold on more long notes.
 
 - [ ] **2. Put the quiz on the dashboard.**
   **Done when** a finished task has a Practice questions button that opens a panel with a paste-your-notes box; one question is shown at a time with 3 attempts; the reference answer is not in anything sent to the page before an attempt (covered by a test); a 15-minute timer has pause and resume; Nagbot does not nag during a quiz and resumes when it is paused; the review list appears and expires after 7 days; and tests cover each of these.

@@ -203,24 +203,27 @@ The quiz engine is built and tested, but it is not on the dashboard yet. Try it 
 
 ```bash
 python quiz_lab.py my_notes.txt                   # quiz me, one question at a time
-python quiz_lab.py my_notes.txt --batch 10 --reveal   # make 10 questions, show statistics and the hidden answers
+python quiz_lab.py my_notes.txt --batch 10 --reveal   # up to 10 questions (one per idea found), hidden answers, rejected drafts and the fact checker's reasons
+python plan_lab.py my_notes.txt                    # planning only: the ideas found, where each sits in the notes, what was dropped
+python plan_lab.py Sample_files/sample_long*.txt --compare --repeat 3 --report docs/experiments/plan-strategy.md   # compare planning strategies
 python quiz_lab.py                                # paste notes, then a line containing only END
 ```
 
-How a question is made:
+How questions are made (three separate jobs, so one model call never marks its own work):
 
-1. The model picks a sentence from my notes, then writes a question, answer, hint, and concept names from it.
-2. Rules check the draft: the quoted evidence must really be in my notes, the evidence must contain the answer, and neither the question nor the hint may give the answer away.
-3. The model checks for leaks a second time, then answers the question from the notes alone without seeing the reference answer. If it cannot, or disagrees, the draft is thrown away.
-4. Up to 4 drafts are tried. If none pass, no question is shown, and Nagbot would ask for different material.
+1. **Plan.** The notes are cleaned (PDF line breaks, bullets and page numbers removed) and read in blocks of at most about 2,500 characters. For each block the model lists the distinct ideas, each with an exact sentence from my notes. Code checks every quote, throws out instructions and to-do lines, and merges two ideas only when they quote the very same text. Notes over 5,000 characters also get a repair step: stretches no idea touched are looked at again in small blocks.
+2. **Write.** One question per idea, written from that idea's own sentence. If the notes teach only 4 ideas, I get at most 4 questions. Nothing is repeated to reach a number.
+3. **Check.** Rules first (answer not in the question, hint not giving the answer away, no repeat, answer found in the evidence). Then the model checks the question and the hint for leaks, then a separate **fact checker** sees only the question, answer and evidence and says in one sentence whether the evidence states the answer, then the model answers the question from the notes alone. Any failure throws the draft away.
+4. Up to 4 drafts are tried per idea. A last code-only review drops a question whose answer matches an earlier one. If an idea fails every draft, it is skipped.
 
 While answering, I get 3 attempts. The first wrong answer shows the stored hint, and the second shows a fresh hint that is checked for leaks (a fixed sentence is used if the check fails). Afterward I see only topic names to go back over, never the answer. Nothing the model says is shown directly: I only see fixed wording, checked hints, and concept names.
 
-No notes handy? The `sample_notes/` folder has sample material, including a hostile file and a too-short one for robustness checks. To measure the quiz properly, follow **QUIZ_EVALUATION.md**. In short, `python quiz_lab.py all_notes.txt --batch 20 --grade --test-grader 6` makes 20 questions, walks me through judging each one (first without the answer, then with it), tests the answer grader with right, wrong, and half-right answers, and prints a pass or fail report against the targets. Targets include zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers.
+No notes handy? The `Sample_files/` folder has sample material: short facts, numbers, explanations, a glossary, messy PDF-style notes, three long files, a hostile file (instructions hidden inside), and a too-short one for robustness checks. To measure the quiz properly, follow **QUIZ_EVALUATION.md**. In short, `python quiz_lab.py all_notes.txt --batch 20 --grade --test-grader 6` makes 20 questions, walks me through judging each one (first without the answer, then with it), tests the answer grader with right, wrong, and half-right answers, and prints a pass or fail report against the targets. Targets include zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers.
 
 For a quicker look, `--batch 10 --reveal` shows each hidden answer. The summary shows how many drafts were rejected by each check, which tells me what to improve:
 
-- Mostly **evidence** rejections: the model is not copying sentences exactly. Fix: have code choose the sentence and ask the model to write only the question and answer.
+- Mostly **answer support** rejections: the quoted sentence does not contain the answer's key words (common for abstract or "how does X relate to Y" questions). This is a known open issue, see the development log.
+- Mostly **evaluator** rejections: the fact checker thinks the evidence does not state the answer. Run with `--reveal` to read each draft and the checker's one-sentence reason, and decide whether it was right.
 - Mostly **answerable** rejections: questions are too hard for a small model, or ambiguous.
 - Most drafts passing but some questions still wrong or too easy: try a larger model with `--model`.
 
@@ -257,10 +260,12 @@ Keep all of these in one folder.
 | `quiz_engine.py` | Question Creator, Verifier, Prober, and the review list, all using the local model |
 | `llm.py` | One place to call the local Ollama model and get JSON back |
 | `quiz_lab.py` | Terminal tool to try the quiz on my own notes and measure it (see `QUIZ_EVALUATION.md`) |
+| `plan_lab.py` | Terminal tool to see, and compare, how notes are planned into ideas. Planning only, so a run takes seconds to minutes |
 | `devlog.py`, `.gitmessage` | A helper that adds entries to my private development log, and the commit message template. The log itself lives in `devlog/`, which Git ignores |
 | `test_devlog.py`, `test_file_finder.py` | Tests for the log helper and the file search |
-| `sample_notes/` | Sample notes for trying and testing the quiz without using my own |
-| `test_quiz_checks.py`, `test_quiz_engine.py`, `test_quiz_lab.py` | Tests. Run with `python -m unittest -v` |
+| `Sample_files/` | Sample notes for trying and testing the quiz without using my own, and `expected_ideas.json`, my list of the ideas each file should yield (used to score plans) |
+| `docs/experiments/` | Saved results of planning experiments, so a later session can read what was measured |
+| `test_quiz_checks.py`, `test_quiz_engine.py`, `test_quizlab.py` | Tests. Run with `python -m unittest -v` |
 
 New features get their own file and are wired in through `nagbot_app.py`.
 
@@ -319,7 +324,7 @@ The package is called `pywebview`. The similarly named `webview` package is unre
 - Session ledger with observed progress and weekly hours
 - Dashboard with countdown, weekly ruler, task list, and file search
 - Task topics, the 10 and 5 limits, removing tasks, and a 7-day History
-- Quiz engine (question creation with layered leak checks, grading, hints, review list), tested with a fake model and runnable from the terminal lab. Not yet tested against the real model
+- Quiz engine (plan the ideas, one question per idea, layered leak checks, a separate fact checker, grading, hints, review list), tested with a fake model and tried on the real model (qwen3.5:4b) with the sample files. The graded run (`--grade --test-grader`) has not been repeated since the redesign
 - Menu controls and reply handling for start, end, break, and keep going
 
 **Next** (in this order)
