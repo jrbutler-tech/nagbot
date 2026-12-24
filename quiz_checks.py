@@ -180,6 +180,21 @@ def answer_supported(answer: str, evidence: str) -> tuple[bool, str]:
     return False, "the evidence does not contain the answer"
 
 
+_LIST_SPLIT = re.compile(r"[,;\n]|\s[-*\u2022]\s")
+
+
+def is_word_list(user_answer: str, reference: str = "") -> bool:
+    """True for a bare list of keywords (three or more short items, nothing said). Such a
+    list is a way to fish for the right words, so it is never graded as an answer. A
+    reference answer that is itself a list ("red, green, blue") is allowed a list."""
+    def items(text: str) -> list[str]:
+        return [part for part in (p.strip(" .:") for p in _LIST_SPLIT.split(text)) if part]
+    given = items(user_answer)
+    if len(given) < 3 or any(len(part.split()) > 2 for part in given):
+        return False
+    return len(items(reference)) < 3
+
+
 def answer_matches(user_answer: str, reference: str) -> bool:
     """Quick check that a typed answer contains the reference answer's key terms.
 

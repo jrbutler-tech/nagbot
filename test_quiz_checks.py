@@ -100,6 +100,29 @@ class Matching(unittest.TestCase):
         self.assertFalse(qc.answer_matches(dump, "mitochondria"))
 
 
+class WordLists(unittest.TestCase):
+    REF = "It serves as the unit for amount of substance."
+
+    def test_a_bare_list_of_keywords_is_caught(self):
+        self.assertTrue(qc.is_word_list("amount, mole, substance, unit", self.REF))
+        self.assertTrue(qc.is_word_list("unit; amount; substance", self.REF))
+        self.assertTrue(qc.is_word_list("- unit\n- amount\n- substance", self.REF))
+
+    def test_real_answers_are_not_lists(self):
+        self.assertFalse(qc.is_word_list("It is the unit for amount of substance", self.REF))
+        self.assertFalse(qc.is_word_list("A salt and water", "A salt and water"))
+        # two items is an answer like "salt, water", not a dump
+        self.assertFalse(qc.is_word_list("salt, water", "A salt and water"))
+        # a clause is not a short item
+        self.assertFalse(qc.is_word_list(
+            "it shifts toward the endothermic side, because heat is absorbed, so it favours products",
+            "It shifts toward the endothermic reaction"))
+
+    def test_a_list_is_fine_when_the_answer_is_a_list(self):
+        self.assertFalse(qc.is_word_list("red, green, blue", "red, green and blue, in that order, no"))
+        self.assertFalse(qc.is_word_list("red, green, blue", "red, green, blue"))
+
+
 class DraftShape(unittest.TestCase):
     def test_concepts_drop_leaks_duplicates_and_extras(self):
         concepts = ["Cellular respiration", "the mitochondria", "cellular respiration",

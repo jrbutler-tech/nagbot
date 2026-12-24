@@ -239,6 +239,13 @@ class Verifier(unittest.TestCase):
         self.assertEqual(verdict.kind, "correct")
         self.assertEqual(fake.count, 0)
 
+    def test_a_bare_keyword_list_is_incorrect_without_a_model(self):
+        fake = FakeLLM()
+        verdict = engine.judge_attempt(
+            sample_question(), "mitochondria, cell, energy, organelle", llm=fake)
+        self.assertEqual(verdict.kind, "incorrect")
+        self.assertEqual(fake.count, 0)
+
     def test_blank_answers_are_incorrect_without_a_model(self):
         fake = FakeLLM()
         self.assertEqual(engine.judge_attempt(
