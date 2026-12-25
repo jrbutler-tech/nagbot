@@ -84,22 +84,6 @@ class Evidence(unittest.TestCase):
         self.assertFalse(qc.answer_supported("The nucleus", evidence)[0])
 
 
-class Matching(unittest.TestCase):
-    def test_right_answers_match(self):
-        self.assertTrue(qc.answer_matches(
-            "it's the mitochondria", "The mitochondria"))
-        self.assertTrue(qc.answer_matches("4", "4"))
-
-    def test_wrong_answers_do_not(self):
-        self.assertFalse(qc.answer_matches("the nucleus", "The mitochondria"))
-        self.assertFalse(qc.answer_matches("", "The mitochondria"))
-
-    def test_dumping_every_word_does_not_pass(self):
-        dump = " ".join(["nucleus ribosome golgi vacuole"]
-                        * 6) + " mitochondria"
-        self.assertFalse(qc.answer_matches(dump, "mitochondria"))
-
-
 class WordLists(unittest.TestCase):
     REF = "It serves as the unit for amount of substance."
 

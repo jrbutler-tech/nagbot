@@ -171,7 +171,7 @@ Safeguards around it:
 - **The reference answer and evidence never leave the engine.** A question's public view contains only the question text, source, kind, and difficulty.
 - **Everything shown is checked or fixed.** Students see fixed wording, hints that passed the leak checks (with a fixed sentence as the fallback), and concept names that don't contain the answer. The model's own words are never shown directly.
 - **Notes and typed answers are data, not instructions.** They are wrapped in tags the model is told to treat as data, and the closing tag can't be forged from inside them. Output is forced into a fixed JSON shape.
-- **Grading shortcut.** An answer that obviously contains the reference's key terms is accepted without the model, and a very long answer never passes that way, so listing every term can't win.
+- **The model grades, code only refuses.** Whether an answer means the same as the reference is judged by the model alone: shared words do not make an answer right ("it is not the mitochondria"), and a synonym can be right with no shared words. Code only handles the clear-cut wrong cases first: a blank answer, and a bare list of keywords (three or more one- or two-word items, unless the reference is itself a list), both incorrect without asking the model (DEV-023, DEV-024).
 
 Considered: trusting the model's self-check; multiple choice (hides the leak problem rather than solving it); verifying against the web for questions written from the student's own notes (the notes are the source of truth).
 

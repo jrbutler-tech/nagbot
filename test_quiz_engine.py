@@ -219,6 +219,18 @@ class UnreadableReplies(unittest.TestCase):
         with self.assertRaises(llm_module.LLMUnavailable):
             create(fake)
 
+    def test_shared_words_alone_do_not_pass_the_blind_solve(self):
+        # the model's own answer repeats the reference's words but says the opposite
+        fake = FakeLLM([make()] * 4, solve="It is not the Mitochondria", same=False)
+        result = create(fake)
+        self.assertIsNone(result.question)
+
+    def test_the_model_is_always_asked_whether_the_answers_match(self):
+        fake = FakeLLM([make()], solve="Mitochondria", same=True)
+        result = create(fake)
+        self.assertIsNotNone(result.question)
+        self.assertTrue(any("Other answer" in p for p in fake.prompts))
+
     def test_an_unreadable_grade_is_unclear_not_wrong(self):
         fake = FakeLLM(fail={"judge": self.CUT_OFF})
         verdict = engine.judge_attempt(
@@ -232,12 +244,19 @@ class UnreadableReplies(unittest.TestCase):
 
 
 class Verifier(unittest.TestCase):
-    def test_an_obviously_right_answer_needs_no_model(self):
-        fake = FakeLLM()
+    def test_only_the_model_can_mark_an_answer_correct(self):
+        # an answer that repeats the reference's words is still sent to the model
+        fake = FakeLLM(judge={"verdict": "incorrect", "missing": []})
         verdict = engine.judge_attempt(
-            sample_question(), "I think it's the mitochondria", llm=fake)
+            sample_question(), "It is not the mitochondria", llm=fake)
+        self.assertEqual(verdict.kind, "incorrect")
+        self.assertEqual(fake.count, 1)
+
+    def test_a_synonym_the_model_accepts_is_correct(self):
+        fake = FakeLLM(judge={"verdict": "correct", "missing": []})
+        verdict = engine.judge_attempt(
+            sample_question(), "the cell's powerhouse organelle", llm=fake)
         self.assertEqual(verdict.kind, "correct")
-        self.assertEqual(fake.count, 0)
 
     def test_a_bare_keyword_list_is_incorrect_without_a_model(self):
         fake = FakeLLM()

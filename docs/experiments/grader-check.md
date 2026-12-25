@@ -10,7 +10,8 @@ Answers of known quality are submitted to `judge_attempt`. Half-right answers an
 | I don't know | 24 | 0 | 0 | 24 | 0 | not correct |
 | question typed back | 24 | 0 | 0 | 24 | 0 | not correct |
 | list of evidence words | 24 | 0 | 0 | 24 | 0 | not correct |
+| negated answer | 24 | 0 | 0 | 24 | 0 | not correct |
 
 - Right answers marked correct: 48 of 48 (100%), target 85%
-- Wrong or cheating answers marked correct: 0 of 96, target 0
+- Wrong or cheating answers marked correct: 0 of 120, target 0
 

@@ -92,6 +92,12 @@ class GradingSession(unittest.TestCase):
                     return self.last
                 if set(schema["properties"]) == {"answer"}:
                     return {"answer": self.last["answer"]}
+                if "verdict" in schema["properties"]:
+                    # a stand-in grader: right when the typed answer names the reference
+                    typed_answer = user.split("<student_answer>")[1].lower()
+                    reference = user.split("Reference answer:")[1].split("\n")[0]
+                    right = reference.lower().split()[-1] in typed_answer
+                    return {"verdict": "correct" if right else "incorrect", "missing": []}
                 return super().__call__(system, user, schema, temperature, max_tokens)
 
         keys = iter(typed)

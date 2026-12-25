@@ -6,7 +6,7 @@ question, and this file decides whether the draft is allowed to reach a person.
   answer_leaks / hint_leaks   does the text give the answer away?
   evidence_in_notes           is the quoted evidence really in the notes?
   answer_supported            does the evidence actually contain the answer?
-  answer_matches              quick check that a typed answer says the same thing
+  is_word_list                a bare list of keywords is never an answer
   clean_concepts              keep only concept names that don't leak the answer
 """
 
@@ -193,24 +193,6 @@ def is_word_list(user_answer: str, reference: str = "") -> bool:
     if len(given) < 3 or any(len(part.split()) > 2 for part in given):
         return False
     return len(items(reference)) < 3
-
-
-def answer_matches(user_answer: str, reference: str) -> bool:
-    """Quick check that a typed answer contains the reference answer's key terms.
-
-    Used only to confirm obviously right answers. A very long answer never
-    matches here, so dumping every word you know can't pass.
-    """
-    user_words = normalize(user_answer).split()
-    ref_words = normalize(reference).split()
-    if not user_words or len(user_words) > 4 * len(ref_words) + 8:
-        return False
-    keys = key_stems(reference)
-    if not keys:
-        return user_words == ref_words
-    have = set(stems(user_answer))
-    hits = sum(1 for key in keys if key in have)
-    return hits >= _needed(len(keys))
 
 
 # ---------------- draft shape ----------------
