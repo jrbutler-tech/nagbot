@@ -1,4 +1,4 @@
-"""Tests for llm.py: how real-world model failures are reported. Run with:  python -m unittest -v"""
+"""Tests for quiz/llm.py: how real-world model failures are reported. Run with:  python -m unittest -v"""
 
 import io
 import json
@@ -6,7 +6,7 @@ import unittest
 import urllib.error
 from unittest import mock
 
-import llm
+from quiz import llm
 
 SCHEMA = {"type": "object", "properties": {"leaks": {"type": "boolean"}}}
 

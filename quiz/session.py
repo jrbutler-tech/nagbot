@@ -25,8 +25,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-import quiz_checks as qc
-import quiz_engine as engine
+from quiz import checks as qc
+from quiz import engine
 
 PART_SIZE = 5
 MAX_ATTEMPTS = 3

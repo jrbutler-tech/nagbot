@@ -1,9 +1,9 @@
-"""Tests for quiz_checks.py. Run with:  python -m unittest -v"""
+"""Tests for quiz/checks.py. Run with:  python -m unittest -v"""
 
 import random
 import unittest
 
-import quiz_checks as qc
+from quiz import checks as qc
 
 
 class Normalize(unittest.TestCase):

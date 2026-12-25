@@ -1,7 +1,7 @@
 """One place for talking to the local Ollama model and getting JSON back.
 
 Everything stays on this computer: the address is localhost, and nothing here
-searches the web. The model name comes from nagbot_brain.py so there is only
+searches the web. The model name comes from nagbot/brain.py so there is only
 one place to change it (or override it with `llm.MODEL = ...`).
 
 Two kinds of failure, because they need different handling:
@@ -14,7 +14,7 @@ import socket
 import urllib.error
 import urllib.request
 
-from nagbot_brain import MODEL, OLLAMA_URL
+from nagbot.brain import MODEL, OLLAMA_URL
 
 NUM_CTX = 4096   # how much text the model can see at once
 

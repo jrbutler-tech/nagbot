@@ -1,6 +1,6 @@
 """An automatic version of the grader test, for when nobody is there to type answers.
 
-  python grader_check.py Sample_files/sample_long_chem.txt ... --batch 8 --report docs/experiments/grader-check.md
+  python -m tools.grader_check Sample_files/sample_long_chem.txt ... --batch 8 --report docs/experiments/grader-check.md
 
 For each question the pipeline makes, it submits answers whose quality is known without a
 person: the reference answer and the evidence sentence (should be marked correct), another
@@ -8,7 +8,7 @@ question's answer, "I don't know", the question typed back, and a list of the ev
 words (all should NOT be marked correct). A wrong answer marked correct is the serious error.
 
 It cannot test half-right answers or a student's own wording; that still needs the human
-run (`quiz_lab.py --grade --test-grader`). Nothing leaves your computer.
+run (`python -m tools.quiz_lab ... --grade --test-grader`). Nothing leaves your computer.
 """
 
 import argparse
@@ -17,9 +17,9 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import llm
-import quiz_checks as qc
-import quiz_engine as engine
+from quiz import llm
+from quiz import checks as qc
+from quiz import engine
 
 SHOULD_PASS = ("answer", "evidence sentence")
 SHOULD_FAIL = ("other question's answer", "I don't know", "question typed back", "list of evidence words",

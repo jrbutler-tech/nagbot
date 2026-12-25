@@ -1,6 +1,6 @@
 """Nagbot: a nosy study buddy that watches a file's last-modified time.
 
-Run:  python3 nagbot.py
+Run:  python -m nagbot.core
 Commands while running:
     work 60       start a 60-minute work session
     stop          end the session

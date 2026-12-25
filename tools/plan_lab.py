@@ -1,9 +1,9 @@
 """Look at, and compare, how the notes are planned. Planning only: no questions are written,
 so a run takes seconds, not minutes. Nothing leaves your computer.
 
-  python plan_lab.py Sample_files/sample_long.txt                 show the plan
-  python plan_lab.py Sample_files/*.txt --compare                 compare the three strategies
-  python plan_lab.py Sample_files/*.txt --compare --report docs/experiments/plan-strategy.md
+  python -m tools.plan_lab Sample_files/sample_long.txt                 show the plan
+  python -m tools.plan_lab Sample_files/*.txt --compare                 compare the three strategies
+  python -m tools.plan_lab Sample_files/*.txt --compare --report docs/experiments/plan-strategy.md
                                                                   ...and write the results for the next session
 
 Strategies: auto (the default: blocks, plus repair above 5,000 characters), blocks (2,500-character blocks), repair (blocks, then a second look at
@@ -18,11 +18,11 @@ import sys
 import time
 from pathlib import Path
 
-import llm
-import quiz_checks as qc
-import quiz_engine as engine
+from quiz import llm
+from quiz import checks as qc
+from quiz import engine
 
-EXPECTED = Path(__file__).with_name("Sample_files") / "expected_ideas.json"
+EXPECTED = Path(__file__).resolve().parent.parent / "Sample_files" / "expected_ideas.json"
 
 
 def describe_plan(plan, cleaned: str | None = None, verbose: bool = True) -> list[str]:

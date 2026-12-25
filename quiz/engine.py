@@ -1,7 +1,7 @@
 """The quiz engine: Question Creator, Verifier, Prober, and the review list.
 
 The model writes and grades, but it never gets the last word. Every draft goes
-through rules in quiz_checks.py first, and everything a person reads comes from
+through rules in quiz/checks.py first, and everything a person reads comes from
 text that passed those rules or from fixed templates. In particular:
 
   * the reference answer and the evidence stay inside Question and are never
@@ -17,8 +17,8 @@ import json
 import random
 from dataclasses import dataclass, field
 
-import llm as llm_module
-import quiz_checks as qc
+from quiz import llm as llm_module
+from quiz import checks as qc
 
 MAX_NOTES_CHARS = 6000
 MIN_NOTES_CHARS = 80

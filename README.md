@@ -38,7 +38,7 @@ Nagging is the main job. The follow-up is an optional way to grow, never somethi
 | Only how much time to give | Hours | Weekly hours reached |
 | Both | Tasks first, hours as a floor | Tasks complete and hours roughly met |
 
-By default, open tasks keep Nagbot awake even after the hours target is met (`OPEN_TASKS_KEEP_AWAKE` in `sessions.py`).
+By default, open tasks keep Nagbot awake even after the hours target is met (`OPEN_TASKS_KEEP_AWAKE` in `nagbot/sessions.py`).
 
 **What counts as work.** Two kinds of credit, stored separately:
 
@@ -60,7 +60,7 @@ Each task has a name and, optionally, a file to watch. I never type a path.
 - **Focus.** The focus is the task I am working on. It starts as the task whose file changed most recently. If a different task's file changes, the focus moves there ("Looks like you're on Essay draft now") and Nagbot does not nag.
 - **Credit.** Observed time goes to the task whose file changed. If the focus file and another both changed, the focus gets the credit.
 - **When it nags.** Only when every watched file is silent for the whole check interval. Tasks without a file are not watched.
-- **Fallback.** If no task has a file, Nagbot watches the single `TARGET` file set in `nagbot.py`, as it did originally.
+- **Fallback.** If no task has a file, Nagbot watches the single `TARGET` file set in `nagbot/core.py`, as it did originally.
 
 ### How file search works
 
@@ -202,11 +202,11 @@ It also records the specific concepts, terms, and scenario the question tests.
 The quiz engine is built and tested, but it is not on the dashboard yet. Try it on my own notes from the terminal. It uses only the local model, and nothing is searched online.
 
 ```bash
-python quiz_lab.py my_notes.txt                   # quiz me, one question at a time
-python quiz_lab.py my_notes.txt --batch 10 --reveal   # up to 10 questions (one per idea found), hidden answers, rejected drafts and the fact checker's reasons
-python plan_lab.py my_notes.txt                    # planning only: the ideas found, where each sits in the notes, what was dropped
-python plan_lab.py Sample_files/sample_long*.txt --compare --repeat 3 --report docs/experiments/plan-strategy.md   # compare planning strategies
-python quiz_lab.py                                # paste notes, then a line containing only END
+python -m tools.quiz_lab my_notes.txt                   # quiz me, one question at a time
+python -m tools.quiz_lab my_notes.txt --batch 10 --reveal   # up to 10 questions (one per idea found), hidden answers, rejected drafts and the fact checker's reasons
+python -m tools.plan_lab my_notes.txt                    # planning only: the ideas found, where each sits in the notes, what was dropped
+python -m tools.plan_lab Sample_files/sample_long*.txt --compare --repeat 3 --report docs/experiments/plan-strategy.md   # compare planning strategies
+python -m tools.quiz_lab                                # paste notes, then a line containing only END
 ```
 
 How questions are made (three separate jobs, so one model call never marks its own work):
@@ -218,7 +218,7 @@ How questions are made (three separate jobs, so one model call never marks its o
 
 While answering, I get 3 attempts. The first wrong answer shows the stored hint, and the second shows a fresh hint that is checked for leaks (a fixed sentence is used if the check fails). Afterward I see only topic names to go back over, never the answer. Nothing the model says is shown directly: I only see fixed wording, checked hints, and concept names.
 
-No notes handy? The `Sample_files/` folder has sample material: short facts, numbers, explanations, a glossary, messy PDF-style notes, three long files, a hostile file (instructions hidden inside), and a too-short one for robustness checks. To measure the quiz properly, follow **QUIZ_EVALUATION.md**. In short, `python quiz_lab.py all_notes.txt --batch 20 --grade --test-grader 6` makes 20 questions, walks me through judging each one (first without the answer, then with it), tests the answer grader with right, wrong, and half-right answers, and prints a pass or fail report against the targets. Targets include zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers.
+No notes handy? The `Sample_files/` folder has sample material: short facts, numbers, explanations, a glossary, messy PDF-style notes, three long files, a hostile file (instructions hidden inside), and a too-short one for robustness checks. To measure the quiz properly, follow **[docs/QUIZ_EVALUATION.md](docs/QUIZ_EVALUATION.md)**. In short, `python -m tools.quiz_lab all_notes.txt --batch 20 --grade --test-grader 6` makes 20 questions, walks me through judging each one (first without the answer, then with it), tests the answer grader with right, wrong, and half-right answers, and prints a pass or fail report against the targets. Targets include zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers.
 
 For a quicker look, `--batch 10 --reveal` shows each hidden answer. The summary shows how many drafts were rejected by each check, which tells me what to improve:
 
@@ -247,27 +247,27 @@ Keep all of these in one folder.
 
 | File | Role |
 |---|---|
-| `nagbot_menu.py` | Menu bar front end (`rumps`). Display only: shows state and forwards clicks |
-| `nagbot_app.py` | The coordinator. Owns the single `Nagbot` and `Ledger`; the menu, dashboard, and brain all call it. Every action is thread-safe. Keeps the bot's watched files in step with the tasks |
-| `nagbot.py` | State machine: modes, session timer, check ladder, watching files, following the focus |
-| `sessions.py` | Ledger: tasks (with files), sessions, weekly plan, credited hours. Saved to `~/.nagbot/data.json` |
-| `file_finder.py` | Finds a file by name across iCloud Drive, Google Drive, and OneDrive |
-| `nagbot_brain.py` | Ollama translator: turns a typed message into one validated action |
-| `dashboard.py` | Local web server and JSON API for the dashboard (including file search) |
-| `dashboard.html` | The dashboard page itself (must sit next to `dashboard.py`) |
-| `dashboard_window.py` | Optional: opens the dashboard in its own window. Launched by the menu, not run by hand |
-| `quiz_checks.py` | Rule-based quiz checks (answer leaks, real quotes, matching). No model needed |
-| `quiz_engine.py` | Question Creator, Verifier, Prober, and the review list, all using the local model |
-| `llm.py` | One place to call the local Ollama model and get JSON back |
-| `quiz_lab.py` | Terminal tool to try the quiz on my own notes and measure it (see `QUIZ_EVALUATION.md`) |
-| `plan_lab.py` | Terminal tool to see, and compare, how notes are planned into ideas. Planning only, so a run takes seconds to minutes |
+| `nagbot/menu.py` | Menu bar front end (`rumps`). Display only: shows state and forwards clicks |
+| `nagbot/app.py` | The coordinator. Owns the single `Nagbot` and `Ledger`; the menu, dashboard, and brain all call it. Every action is thread-safe. Keeps the bot's watched files in step with the tasks |
+| `nagbot/core.py` | State machine: modes, session timer, check ladder, watching files, following the focus |
+| `nagbot/sessions.py` | Ledger: tasks (with files), sessions, weekly plan, credited hours. Saved to `~/.nagbot/data.json` |
+| `nagbot/file_finder.py` | Finds a file by name across iCloud Drive, Google Drive, and OneDrive |
+| `nagbot/brain.py` | Ollama translator: turns a typed message into one validated action |
+| `nagbot/dashboard.py` | Local web server and JSON API for the dashboard (including file search) |
+| `nagbot/dashboard.html` | The dashboard page itself (must sit next to `nagbot/dashboard.py`) |
+| `nagbot/dashboard_window.py` | Optional: opens the dashboard in its own window. Launched by the menu, not run by hand |
+| `quiz/checks.py` | Rule-based quiz checks (answer leaks, real quotes, matching). No model needed |
+| `quiz/engine.py` | Question Creator, Verifier, Prober, and the review list, all using the local model |
+| `quiz/llm.py` | One place to call the local Ollama model and get JSON back |
+| `tools/quiz_lab.py` | Terminal tool to try the quiz on my own notes and measure it (see `docs/QUIZ_EVALUATION.md`) |
+| `tools/plan_lab.py` | Terminal tool to see, and compare, how notes are planned into ideas. Planning only, so a run takes seconds to minutes |
 | `devlog.py`, `.gitmessage` | A helper that adds entries to my private development log, and the commit message template. The log itself lives in `devlog/`, which Git ignores |
-| `test_devlog.py`, `test_file_finder.py` | Tests for the log helper and the file search |
+| `tests/test_devlog.py`, `tests/test_file_finder.py` | Tests for the log helper and the file search |
 | `Sample_files/` | Sample notes for trying and testing the quiz without using my own, and `expected_ideas.json`, my list of the ideas each file should yield (used to score plans) |
 | `docs/experiments/` | Saved results of planning experiments, so a later session can read what was measured |
-| `test_quiz_checks.py`, `test_quiz_engine.py`, `test_quizlab.py` | Tests. Run with `python -m unittest -v` |
+| `tests/test_quiz_checks.py`, `tests/test_quiz_engine.py`, `tests/test_quizlab.py` | Tests. Run with `python -m unittest -v` |
 
-New features get their own file and are wired in through `nagbot_app.py`.
+New features get their own file and are wired in through `nagbot/app.py`.
 
 ## Development log (private)
 
@@ -300,10 +300,10 @@ The outer repository ignores `devlog/`, so the two never mix.
 
 ```bash
 python -m pip install rumps
-python nagbot_menu.py
+python -m nagbot
 ```
 
-Run both commands with the same Python, for example inside one conda environment, so the package and the app agree. For the reply feature, install Ollama and pull the model set as `MODEL` in `nagbot_brain.py`.
+Run both commands with the same Python, for example inside one conda environment, so the package and the app agree. For the reply feature, install Ollama and pull the model set as `MODEL` in `nagbot/brain.py`.
 
 Optional, for a dashboard in its own window instead of the browser:
 
@@ -313,7 +313,7 @@ python -m pip install pywebview
 
 The package is called `pywebview`. The similarly named `webview` package is unrelated and will fail to install.
 
-`python nagbot.py` runs a bare terminal version (`work 60`, `break 15`, `status`). It skips the ledger and task files, so nothing it does is saved.
+`python -m nagbot.core` runs a bare terminal version (`work 60`, `break 15`, `status`). It skips the ledger and task files, so nothing it does is saved.
 
 ## Status and next steps
 
@@ -328,7 +328,7 @@ The package is called `pywebview`. The similarly named `webview` package is unre
 - Menu controls and reply handling for start, end, break, and keep going
 
 **Next** (in this order)
-1. Run the evaluation in `QUIZ_EVALUATION.md` on real notes with the real model, and fix whatever fails.
+1. Run the evaluation in `docs/QUIZ_EVALUATION.md` on real notes with the real model, and fix whatever fails.
 2. Put the quiz on the dashboard: a Practice questions panel, a paste-your-notes box, the 15-minute timer with pause, no nagging during a quiz, and the review list.
 3. Reminders: due time, up to 3 alerts, items, expiry, and the expired notice.
 4. The saved, delayed search for Study tasks with visible states, tested with a pretend search.

@@ -1,11 +1,11 @@
 """Try the quiz on your own notes, from the terminal. Nothing leaves your computer.
 
-  python quiz_lab.py my_notes.txt                      quiz yourself, one question at a time
-  python quiz_lab.py my_notes.txt --batch 10           make 10 questions and print statistics
-  python quiz_lab.py my_notes.txt --batch 10 --grade   ...then judge each one and get a pass/fail report
-  python quiz_lab.py my_notes.txt --batch 10 --grade --test-grader 5
+  python -m tools.quiz_lab my_notes.txt                      quiz yourself, one question at a time
+  python -m tools.quiz_lab my_notes.txt --batch 10           make 10 questions and print statistics
+  python -m tools.quiz_lab my_notes.txt --batch 10 --grade   ...then judge each one and get a pass/fail report
+  python -m tools.quiz_lab my_notes.txt --batch 10 --grade --test-grader 5
                                                        ...and also test the answer grader on the first 5
-  python quiz_lab.py                                   paste notes, then a line containing only END
+  python -m tools.quiz_lab                                   paste notes, then a line containing only END
 
 Other flags:
   --reveal             show the hidden answer and evidence while generating
@@ -24,10 +24,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import llm
-import quiz_engine as engine
-from plan_lab import describe_plan
-from quiz_engine import CreateResult, Verdict
+from quiz import llm
+from quiz import engine
+from tools.plan_lab import describe_plan
+from quiz.engine import CreateResult, Verdict
 
 ATTEMPTS = 3
 

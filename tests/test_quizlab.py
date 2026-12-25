@@ -1,4 +1,4 @@
-"""Tests for the report logic and the guided grading in quiz_lab.py. Run with:  python -m unittest -v"""
+"""Tests for the report logic and the guided grading in tools/quiz_lab.py. Run with:  python -m unittest -v"""
 
 import builtins
 import contextlib
@@ -8,10 +8,10 @@ from argparse import Namespace
 from collections import Counter
 from unittest import mock
 
-import llm
-import quiz_lab
-from quiz_lab import Tally, report_lines
-from test_quiz_engine import NOTES, FakeLLM, make
+from quiz import llm
+from tools import quiz_lab
+from tools.quiz_lab import Tally, report_lines
+from tests.test_quiz_engine import NOTES, FakeLLM, make
 
 
 def perfect(n=10) -> Tally:

@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-import file_finder
+from nagbot import file_finder
 
 PAGE = Path(__file__).with_name("dashboard.html")
 PORT = 8765

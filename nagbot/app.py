@@ -20,9 +20,9 @@ from datetime import datetime, timedelta
 from functools import wraps
 from pathlib import Path
 
-from nagbot import TARGET, Mode, Nagbot
-from nagbot_brain import handle_reply
-from sessions import DEFAULT_SESSION_MINUTES, HISTORY_DAYS, Ledger
+from nagbot.core import TARGET, Mode, Nagbot
+from nagbot.brain import handle_reply
+from nagbot.sessions import DEFAULT_SESSION_MINUTES, HISTORY_DAYS, Ledger
 
 CONTINUE_MINUTES = 30   # what "keep going" adds when a session runs out
 MAX_OPEN_TASKS = 10     # long-term plans belong on a calendar

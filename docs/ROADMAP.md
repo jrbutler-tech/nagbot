@@ -21,7 +21,7 @@ What is built, what comes next, and how to tell when each thing is finished. The
 - [ ] **1. Evaluate the quiz on the real model.**
   *Design change (DEV-013):* plan ideas first, one question per idea, separate evaluator; multi-idea questions deferred. See DESIGN D5a and `docs/experiments/`.
   *Progress (2026-12-23, DEV-012):* generation went from 0 of 10 to 8 of 10 on the sample notes after the leak-check fix. Still to do: the graded run, my own notes, repeated questions in a batch, and the remaining "answer support" rejections.
-  **Done when** the report in [QUIZ_EVALUATION.md](../QUIZ_EVALUATION.md) meets every target on the sample notes **and** on at least one set of my own notes, and the extra checks (too-short notes, hostile notes, model off, cheating answers, repeats, difficulty) behave as listed.
+  **Done when** the report in [QUIZ_EVALUATION.md](QUIZ_EVALUATION.md) meets every target on the sample notes **and** on at least one set of my own notes, and the extra checks (too-short notes, hostile notes, model off, cheating answers, repeats, difficulty) behave as listed.
 
   *Final test (2026-12-23, DEV-021):* 11 long files x 2 runs: 88% of ideas tried passed every check (target 85%); four files fell below it (history, noisy, noisy_big, multisubject). Top rejection is answer support (DEV-019). Results: [experiments/final-test.md](experiments/final-test.md). A person has not yet judged the passing questions.
 
@@ -30,10 +30,10 @@ What is built, what comes next, and how to tell when each thing is finished. The
 - [ ] **2. Quizzes you can pause, with a summary and a review list.** Design: [quiz-summary-design.md](quiz-summary-design.md). It replaces the earlier single 15-minute timer. Build in this order; each sub-item has its own tests.
   *Before starting:* the automatic grader check ran on 2026-12-23 (`docs/experiments/grader-check.md`): right answers were marked correct 98% of the time and wrong, "I don't know" and echoed-question answers were never marked correct, but a bare list of the evidence's words was marked correct 13 of 24 times (DEV-023, since fixed: 0 of 96 wrong or cheating answers marked correct on the rerun). Still do the human graded run (`--grade --test-grader`) for half-right and own-wording answers, because "failed" depends on the grader. Read a sample of the passing questions in `docs/experiments/final-test-questions.md`.
 
-  - [ ] **2a. Quiz record and saved progress (plain code, no screen).** *Built and unit-tested in `quiz_session.py` and `test_quiz_session.py` (16 tests); not ticked until reviewed against every part of "Done when" and committed.*
+  - [ ] **2a. Quiz record and saved progress (plain code, no screen).** *Built and unit-tested in `quiz/session.py` and `tests/test_quiz_session.py` (16 tests); not ticked until reviewed against every part of "Done when" and committed.*
     **Done when** a quiz is made of parts of exactly 5 questions (a short single part if the notes have fewer than 5 ideas; leftover ideas stay not tested); a failed idea is replaced by the next unused idea until the part is full or ideas run out; each idea records label, source sentence, status, attempts (up to 3) and outcome; a quiz can be paused at any question and resumed after a restart with the same position, attempts and hints; and tests cover each of these.
 
-  - [ ] **2b. End-of-part summary and review list.** *Built and unit-tested in `quiz_summary.py` and `test_quiz_summary.py` (12 tests); not ticked until reviewed.*
+  - [ ] **2b. End-of-part summary and review list.** *Built and unit-tested in `quiz/summary.py` and `tests/test_quiz_summary.py` (12 tests); not ticked until reviewed.*
     **Done when** after a part the summary shows passed, "May need a little more review" (correct on attempt 3), failed (wrong after 3 attempts) and not tested; a question the system could not make is never shown as failed; the review list orders failed, then shaky, then not tested; each topic shows its source sentence; no reference answer is shown for an unfinished question (covered by a test); and tests cover each of these.
 
   - [ ] **2c. Quizzes and Review sections on the dashboard.**

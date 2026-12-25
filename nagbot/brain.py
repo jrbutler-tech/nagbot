@@ -2,7 +2,7 @@
 
 The model only TRANSLATES. It picks from ACTIONS, and everything it says is
 validated before any real Nagbot method runs. Actions run through the app
-(nagbot_app.py), which owns the bot and the ledger.
+(nagbot/app.py), which owns the bot and the ledger.
 
 Setup:  install Ollama, then  `ollama pull llama3.1:8b`  (or change MODEL)
 """

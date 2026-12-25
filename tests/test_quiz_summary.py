@@ -1,11 +1,11 @@
-"""Tests for quiz_summary.py (roadmap item 2b), on hand-made quiz records."""
+"""Tests for quiz/summary.py (roadmap item 2b), on hand-made quiz records."""
 
 import json
 import unittest
 
-import quiz_session as qs
-import quiz_summary as summ
-from test_quiz_session import idea_question, make_quiz
+from quiz import session as qs
+from quiz import summary as summ
+from tests.test_quiz_session import idea_question, make_quiz
 
 
 def answered(quiz, outcomes: dict, no_question=()):
@@ -125,8 +125,8 @@ class Secrecy(unittest.TestCase):
 class AfterPlaying(unittest.TestCase):
     def test_summary_of_a_part_played_through_submit(self):
         from unittest import mock
-        import quiz_engine as engine
-        from test_quiz_session import grader, stub_create
+        from quiz import engine
+        from tests.test_quiz_session import grader, stub_create
         quiz = make_quiz(5)
         with mock.patch.object(engine, "create_question", stub_create()):
             qs.build_next_part(quiz)

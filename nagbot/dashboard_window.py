@@ -1,6 +1,6 @@
 """Opens the Nagbot dashboard in its own window (needs: pip3 install pywebview).
 
-Usage: python3 dashboard_window.py http://127.0.0.1:8765
+Usage: python nagbot/dashboard_window.py http://127.0.0.1:8765
 The menu launches this for you when pywebview is installed.
 """
 

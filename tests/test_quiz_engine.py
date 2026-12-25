@@ -1,4 +1,4 @@
-"""Tests for quiz_engine.py using a scripted fake model. Run with:  python -m unittest -v
+"""Tests for quiz/engine.py using a scripted fake model. Run with:  python -m unittest -v
 
 The fake model hands the pipeline bad drafts on purpose (answer in the question,
 invented evidence, and so on) to prove each one is caught before a person sees it.
@@ -7,9 +7,9 @@ invented evidence, and so on) to prove each one is caught before a person sees i
 import random
 import unittest
 
-import llm as llm_module
-import quiz_engine as engine
-from quiz_engine import Question, Verdict
+from quiz import llm as llm_module
+from quiz import engine
+from quiz.engine import Question, Verdict
 
 NOTES = (
     "Cells are the basic unit of life. The mitochondria are the organelles that make "

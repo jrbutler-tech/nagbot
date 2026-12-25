@@ -15,7 +15,7 @@ the student has finished. A not-tested idea may still be asked later, so it show
 until the quiz is over (`final=True`). The reference answer itself is never in a summary.
 """
 
-import quiz_session as qs
+from quiz import session as qs
 
 SHAKY_NOTICE = "May need a little more review"
 LAST_ATTEMPT = qs.MAX_ATTEMPTS

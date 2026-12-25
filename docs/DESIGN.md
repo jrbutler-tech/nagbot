@@ -17,39 +17,39 @@ What it deliberately is not:
 
 ```
   menu bar (rumps)            dashboard page + local server          reply box
-  nagbot_menu.py              dashboard.html <-> dashboard.py        nagbot_brain.py
+  nagbot/menu.py              nagbot/dashboard.html <-> nagbot/dashboard.py        nagbot/brain.py
         \                            |                                  /
-         +-----------------> nagbot_app.py <---------------------------+
+         +-----------------> nagbot/app.py <---------------------------+
                          (owns all state, one lock)
                          /                          \
-                 nagbot.py                       sessions.py
+                 nagbot/core.py                       nagbot/sessions.py
         (state machine: timers,             (ledger: tasks, sessions,
          file watching, nagging)             weekly plan, saved as JSON)
 
-   used by the app:  file_finder.py (find a file by name)
-   quiz (separate):  quiz_engine.py + quiz_checks.py + llm.py  <-  quiz_lab.py (terminal)
+   used by the app:  nagbot/file_finder.py (find a file by name)
+   quiz (separate):  quiz/engine.py + quiz/checks.py + quiz/llm.py  <-  tools/quiz_lab.py (terminal)
 ```
 
 ### Code map
 
 | File | Role |
 |---|---|
-| `nagbot_menu.py` | Menu bar front end (`rumps`). Shows state and forwards clicks. No logic |
-| `nagbot_app.py` | The coordinator. Owns the one `Nagbot` and one `Ledger`. Every action is thread-safe and returns a message for the user |
-| `nagbot.py` | The state machine: modes, session timer, check ladder, watching files, following the focus |
-| `sessions.py` | The ledger: tasks, sessions, weekly plan, credited hours, History and its purge |
-| `file_finder.py` | Finds a file by name across iCloud Drive, Google Drive, and OneDrive |
-| `nagbot_brain.py` | Reply box: turns a typed sentence into one validated action using the local model |
-| `dashboard.py`, `dashboard.html` | A local web server with a small JSON API, and the page it serves |
-| `quiz_checks.py` | Rule-based quiz checks: no model, no network |
-| `quiz_engine.py` | Planner, Question Creator, fact-checking Evaluator, Verifier, Prober, and the review list |
-| `llm.py` | The one place that calls the local model and returns JSON |
-| `quiz_lab.py` | Terminal tool to try and measure the quiz |
-| `plan_lab.py` | Terminal tool to see and compare how notes are planned (planning only). Results are saved in `docs/experiments/` |
+| `nagbot/menu.py` | Menu bar front end (`rumps`). Shows state and forwards clicks. No logic |
+| `nagbot/app.py` | The coordinator. Owns the one `Nagbot` and one `Ledger`. Every action is thread-safe and returns a message for the user |
+| `nagbot/core.py` | The state machine: modes, session timer, check ladder, watching files, following the focus |
+| `nagbot/sessions.py` | The ledger: tasks, sessions, weekly plan, credited hours, History and its purge |
+| `nagbot/file_finder.py` | Finds a file by name across iCloud Drive, Google Drive, and OneDrive |
+| `nagbot/brain.py` | Reply box: turns a typed sentence into one validated action using the local model |
+| `nagbot/dashboard.py`, `nagbot/dashboard.html` | A local web server with a small JSON API, and the page it serves |
+| `quiz/checks.py` | Rule-based quiz checks: no model, no network |
+| `quiz/engine.py` | Planner, Question Creator, fact-checking Evaluator, Verifier, Prober, and the review list |
+| `quiz/llm.py` | The one place that calls the local model and returns JSON |
+| `tools/quiz_lab.py` | Terminal tool to try and measure the quiz |
+| `tools/plan_lab.py` | Terminal tool to see and compare how notes are planned (planning only). Results are saved in `docs/experiments/` |
 | `devlog.py`, `.gitmessage` | Helper for the private development log, and the commit message template |
 | `test_*.py`, `Sample_files/` | The tests, and sample notes for trying the quiz (with `expected_ideas.json`, the ideas each file should yield) |
 
-New features get their own file and are wired in through `nagbot_app.py`.
+New features get their own file and are wired in through `nagbot/app.py`.
 
 ### How a session flows
 
@@ -72,12 +72,12 @@ Other behavior worth knowing:
 
 - A break extends the session by the time actually used, and coming back early gives the unused minutes back.
 - Asking for a break while no session is running is declined with a message, instead of silently doing nothing.
-- If no task has a file, Nagbot falls back to watching the single `TARGET` file set in `nagbot.py`. The menu's *Switch file...* changes only that fallback.
-- Open tasks keep Nagbot awake even after the weekly hours target is met (`OPEN_TASKS_KEEP_AWAKE` in `sessions.py`).
+- If no task has a file, Nagbot falls back to watching the single `TARGET` file set in `nagbot/core.py`. The menu's *Switch file...* changes only that fallback.
+- Open tasks keep Nagbot awake even after the weekly hours target is met (`OPEN_TASKS_KEEP_AWAKE` in `nagbot/sessions.py`).
 
 ### File search
 
-`file_finder.py` looks in each cloud folder on its own: first Spotlight (`mdfind -onlyin <that cloud's folder>`), then, if that finds nothing, a walk of the folder with a depth and time limit. Searching `~/Library/CloudStorage` as a whole was unreliable in testing, while each cloud's own folder (for Google Drive, `My Drive`) worked.
+`nagbot/file_finder.py` looks in each cloud folder on its own: first Spotlight (`mdfind -onlyin <that cloud's folder>`), then, if that finds nothing, a walk of the folder with a depth and time limit. Searching `~/Library/CloudStorage` as a whole was unreliable in testing, while each cloud's own folder (for Google Drive, `My Drive`) worked.
 
 What you type is split into words. A file matches if its name contains every word, in any order, ignoring case, with underscores and hyphens counted as spaces. Spotlight is asked for the longest word, and its loose results are then filtered by all the words. Hidden folders are skipped. Paths are kept exactly as found, because real folders can end with a space and real files can start with one. Up to five matches are shown, newest first, and Nagbot never picks for you, since the same name often exists in several places.
 
@@ -154,7 +154,7 @@ Letting the model pick what to ask about, one draft at a time, gave near-duplica
 
 **Planning big notes.** Each idea records where its quote sits in the notes. Notes are read in blocks of at most about 2,500 characters (one block for short notes), each told which ideas are already listed, because the model lists only about 16 to 25 ideas per call. A cut-off reply keeps its finished ideas and resumes after the last sentence used. A repair step looks again at untouched stretches, and runs automatically when the notes are longer than 5,000 characters. Repeated tests (3 runs each) show it finds 3 to 4 more of the expected ideas on notes over about 6,000 characters for 10 to 25% more time, and nothing on notes under about 4,000 characters. Results are in [experiments/plan-strategy.md](experiments/plan-strategy.md); the first single-run report is plan-strategy-run1.md.
 
-**The evaluator is visible.** The fact checker writes a one-sentence reason before its verdict, and `quiz_lab.py --reveal` shows every draft's verdict, reason and text.
+**The evaluator is visible.** The fact checker writes a one-sentence reason before its verdict, and `tools/quiz_lab.py --reveal` shows every draft's verdict, reason and text.
 
 **Honest count.** The quiz makes at most one question per idea, so it can return fewer than asked. If the notes teach three ideas, it makes up to three questions and says so. A question is never forced, and an idea is never reused to reach a number. After the questions are made, a code-only review drops a question whose answer is nearly the same as an earlier one.
 
@@ -191,7 +191,7 @@ Cost: about four model calls per question, and strict checks lower the share of 
 
 - **Decision.** All language work uses a model running through Ollama on the same Mac.
 - **Why.** Notes are personal, it costs nothing, and it works offline.
-- **Cost.** A small model is weaker and slower (tens of seconds per question). The checks in D5 exist because of this, and the evaluation in [QUIZ_EVALUATION.md](../QUIZ_EVALUATION.md) measures whether it is good enough before the quiz goes anywhere near the dashboard.
+- **Cost.** A small model is weaker and slower (tens of seconds per question). The checks in D5 exist because of this, and the evaluation in [QUIZ_EVALUATION.md](QUIZ_EVALUATION.md) measures whether it is good enough before the quiz goes anywhere near the dashboard.
 
 ### D8. A local web page, not a native widget
 
@@ -234,8 +234,8 @@ The server listens on `127.0.0.1` only. It checks the `Host` header, which block
 ## 6. Testing
 
 - **Unit tests.** They cover the quiz rules (including leaks across question and hint, invented evidence, long answers, repeats, and PDF-style text cleaning), the planner (block splitting, quote ranges, cut-off recovery, repair, conservative merging, spread across the notes), the pipeline using a **scripted fake model that supplies bad drafts on purpose**, model failures such as cut-off replies, the lab's report logic, file search, and the log helper. They need no Ollama and no network. Run them with `python -m unittest -v`.
-- **Planning experiments.** `plan_lab.py --compare --repeat 3` runs every planning strategy on the sample files and saves the results in `docs/experiments/`. Because the model's plans vary between runs, conclusions need repeated runs: a single run once suggested repair was not worth its cost, and three runs showed it helps on notes over about 6,000 characters.
-- **Measured quality.** `quiz_lab.py --grade` produces a pass or fail report against numeric targets: zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers, among others. Leaks can't be fully ruled out by rules, so a person judges them, and zero in 20 questions only shows the true rate is probably below about 15%.
+- **Planning experiments.** `tools/plan_lab.py --compare --repeat 3` runs every planning strategy on the sample files and saves the results in `docs/experiments/`. Because the model's plans vary between runs, conclusions need repeated runs: a single run once suggested repair was not worth its cost, and three runs showed it helps on notes over about 6,000 characters.
+- **Measured quality.** `tools/quiz_lab.py --grade` produces a pass or fail report against numeric targets: zero leaks, zero wrong answers marked correct, and at least 90% correct hidden answers, among others. Leaks can't be fully ruled out by rules, so a person judges them, and zero in 20 questions only shows the true rate is probably below about 15%.
 - **Not in the suite.** The dashboard was checked with a headless browser during development, but those checks aren't automated yet. The menu bar app, real Spotlight search, and the real model are only exercised on a Mac with Ollama running.
 - **Bug workflow.** Fix a bug with a test that fails before the fix and passes after, when possible.
 

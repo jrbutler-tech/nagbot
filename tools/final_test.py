@@ -1,7 +1,7 @@
 """The final test: make questions from many long notes, several times each, and report how
 many ideas turned into a question that passed every check.
 
-  python final_test.py Sample_files/sample_long*.txt --runs 2 --batch 10 \\
+  python -m tools.final_test Sample_files/sample_long*.txt --runs 2 --batch 10 \\
       --report docs/experiments/final-test.md --questions docs/experiments/final-test-questions.md
 
 Success rate = questions that passed every check / ideas tried. An idea whose drafts all fail
@@ -21,8 +21,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
-import llm
-import quiz_engine as engine
+from quiz import llm
+from quiz import engine
 
 TARGET = 0.85
 

@@ -1,4 +1,4 @@
-"""Tests for quiz_session.py (roadmap item 2a). Question making is replaced by a stub, so these
+"""Tests for quiz/session.py (roadmap item 2a). Question making is replaced by a stub, so these
 cover only the quiz record: parts, replacement, attempts, saving and resuming."""
 
 import json
@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import quiz_engine as engine
-import quiz_session as qs
+from quiz import engine
+from quiz import session as qs
 
 
 def idea_question(label: str) -> engine.Question:

@@ -1,13 +1,13 @@
-"""Tests for final_test.py using a scripted fake model. Run with:  python -m unittest -v"""
+"""Tests for tools/final_test.py using a scripted fake model. Run with:  python -m unittest -v"""
 
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-import final_test
-import llm
-from test_quiz_engine import NOTES2, T_MITO, T_NUC, FakeLLM, make
+from tools import final_test
+from quiz import llm
+from tests.test_quiz_engine import NOTES2, T_MITO, T_NUC, FakeLLM, make
 
 
 class Always(FakeLLM):

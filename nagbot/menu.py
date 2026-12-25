@@ -1,7 +1,7 @@
 """Nagbot menu bar app. Display only: it shows state and forwards clicks.
 
 Setup:  pip3 install rumps
-Run:    python3 nagbot_menu.py     (keep it in the same folder as the other nagbot files)
+Run:    python -m nagbot     (from the repository root)
 """
 
 import importlib.util
@@ -13,9 +13,9 @@ from pathlib import Path
 
 import rumps
 
-import dashboard
-from nagbot import POLL_SECONDS, TARGET, Mode, notify
-from nagbot_app import CONTINUE_MINUTES, NagbotApp
+from nagbot import dashboard
+from nagbot.core import POLL_SECONDS, TARGET, Mode, notify
+from nagbot.app import CONTINUE_MINUTES, NagbotApp
 
 # What the menu bar shows for each mode. Swap in any emoji or short text you like.
 ICONS = {
