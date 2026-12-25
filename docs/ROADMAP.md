@@ -33,7 +33,7 @@ What is built, what comes next, and how to tell when each thing is finished. The
   - [ ] **2a. Quiz record and saved progress (plain code, no screen).** *Built and unit-tested in `quiz_session.py` and `test_quiz_session.py` (16 tests); not ticked until reviewed against every part of "Done when" and committed.*
     **Done when** a quiz is made of parts of exactly 5 questions (a short single part if the notes have fewer than 5 ideas; leftover ideas stay not tested); a failed idea is replaced by the next unused idea until the part is full or ideas run out; each idea records label, source sentence, status, attempts (up to 3) and outcome; a quiz can be paused at any question and resumed after a restart with the same position, attempts and hints; and tests cover each of these.
 
-  - [ ] **2b. End-of-part summary and review list.**
+  - [ ] **2b. End-of-part summary and review list.** *Built and unit-tested in `quiz_summary.py` and `test_quiz_summary.py` (12 tests); not ticked until reviewed.*
     **Done when** after a part the summary shows passed, "May need a little more review" (correct on attempt 3), failed (wrong after 3 attempts) and not tested; a question the system could not make is never shown as failed; the review list orders failed, then shaky, then not tested; each topic shows its source sentence; no reference answer is shown for an unfinished question (covered by a test); and tests cover each of these.
 
   - [ ] **2c. Quizzes and Review sections on the dashboard.**
