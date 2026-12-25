@@ -30,7 +30,7 @@ What is built, what comes next, and how to tell when each thing is finished. The
 - [ ] **2. Quizzes you can pause, with a summary and a review list.** Design: [quiz-summary-design.md](quiz-summary-design.md). It replaces the earlier single 15-minute timer. Build in this order; each sub-item has its own tests.
   *Before starting:* the automatic grader check ran on 2026-12-23 (`docs/experiments/grader-check.md`): right answers were marked correct 98% of the time and wrong, "I don't know" and echoed-question answers were never marked correct, but a bare list of the evidence's words was marked correct 13 of 24 times (DEV-023, since fixed: 0 of 96 wrong or cheating answers marked correct on the rerun). Still do the human graded run (`--grade --test-grader`) for half-right and own-wording answers, because "failed" depends on the grader. Read a sample of the passing questions in `docs/experiments/final-test-questions.md`.
 
-  - [ ] **2a. Quiz record and saved progress (plain code, no screen).**
+  - [ ] **2a. Quiz record and saved progress (plain code, no screen).** *Built and unit-tested in `quiz_session.py` and `test_quiz_session.py` (16 tests); not ticked until reviewed against every part of "Done when" and committed.*
     **Done when** a quiz is made of parts of exactly 5 questions (a short single part if the notes have fewer than 5 ideas; leftover ideas stay not tested); a failed idea is replaced by the next unused idea until the part is full or ideas run out; each idea records label, source sentence, status, attempts (up to 3) and outcome; a quiz can be paused at any question and resumed after a restart with the same position, attempts and hints; and tests cover each of these.
 
   - [ ] **2b. End-of-part summary and review list.**
