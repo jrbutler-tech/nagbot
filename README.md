@@ -243,29 +243,59 @@ While a session runs, the menu bar icon also shows the minutes left, for example
 
 ## Project layout
 
-Keep all of these in one folder.
+Run everything from the repository root. **Stuck? Start with [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): it maps each symptom to the file and the command.**
+
+```
+nagbot/        the menu bar app (sessions, nagging, tasks, dashboard server, reply box)
+quiz/          the quiz engine (plan ideas, make and check questions, grade, run quizzes)
+tools/         labs that measure the quiz with the real model (run with python -m tools.NAME)
+tests/         every automated test (run with python -m unittest)
+docs/          design, roadmap, testing method, troubleshooting, and saved experiment results
+Sample_files/  sample notes for trying the quiz, and expected_ideas.json used to score plans
+devlog/        my private development log (ignored by Git)
+```
+
+### `nagbot/`: the app
 
 | File | Role |
 |---|---|
-| `nagbot/menu.py` | Menu bar front end (`rumps`). Display only: shows state and forwards clicks |
-| `nagbot/app.py` | The coordinator. Owns the single `Nagbot` and `Ledger`; the menu, dashboard, and brain all call it. Every action is thread-safe. Keeps the bot's watched files in step with the tasks |
-| `nagbot/core.py` | State machine: modes, session timer, check ladder, watching files, following the focus |
-| `nagbot/sessions.py` | Ledger: tasks (with files), sessions, weekly plan, credited hours. Saved to `~/.nagbot/data.json` |
-| `nagbot/file_finder.py` | Finds a file by name across iCloud Drive, Google Drive, and OneDrive |
-| `nagbot/brain.py` | Ollama translator: turns a typed message into one validated action |
-| `nagbot/dashboard.py` | Local web server and JSON API for the dashboard (including file search) |
-| `nagbot/dashboard.html` | The dashboard page itself (must sit next to `nagbot/dashboard.py`) |
-| `nagbot/dashboard_window.py` | Optional: opens the dashboard in its own window. Launched by the menu, not run by hand |
-| `quiz/checks.py` | Rule-based quiz checks (answer leaks, real quotes, matching). No model needed |
-| `quiz/engine.py` | Question Creator, Verifier, Prober, and the review list, all using the local model |
-| `quiz/llm.py` | One place to call the local Ollama model and get JSON back |
-| `tools/quiz_lab.py` | Terminal tool to try the quiz on my own notes and measure it (see `docs/QUIZ_EVALUATION.md`) |
-| `tools/plan_lab.py` | Terminal tool to see, and compare, how notes are planned into ideas. Planning only, so a run takes seconds to minutes |
+| `menu.py` | Menu bar front end (`rumps`). Display only: shows state and forwards clicks. Start it with `python -m nagbot` |
+| `app.py` | The coordinator. Owns the single `Nagbot`, `Ledger` and `QuizManager`; the menu, dashboard and brain all call it. Every action is thread-safe. Keeps the bot's watched files in step with the tasks |
+| `core.py` | State machine: modes, session timer, check ladder, watching files, following the focus, staying quiet during a quiz |
+| `sessions.py` | Ledger: tasks (with files), sessions, weekly plan, credited hours. Saved to `~/.nagbot/data.json` |
+| `file_finder.py` | Finds a file by name across iCloud Drive, Google Drive, and OneDrive |
+| `brain.py` | Ollama translator: turns a typed message into one validated action. Also holds the model name and Ollama address |
+| `dashboard.py` | Local web server and JSON API for the dashboard (including file search and the quiz routes) |
+| `dashboard.html` | The dashboard page itself (must sit next to `dashboard.py`) |
+| `dashboard_window.py` | Optional: opens the dashboard in its own window. Launched by the menu, not run by hand |
+
+### `quiz/`: the quiz engine
+
+| File | Role |
+|---|---|
+| `checks.py` | Rule-based checks (answer leaks, real quotes, repeats, keyword lists, text cleaning). No model needed |
+| `engine.py` | Planner, Question Creator, fact-checking Evaluator, grader (`judge_attempt`), hints, review items. Uses the local model |
+| `llm.py` | The one place that calls the local Ollama model and returns JSON |
+| `session.py` | A quiz you can pause: parts of 5, attempts, hints, saved to `~/.nagbot/quizzes.json` |
+| `summary.py` | The end-of-part summary and the review list |
+| `manager.py` | Starts quizzes from pasted notes, builds parts in the background, lists quizzes and review topics, follow-up quizzes |
+
+### `tools/`: measuring with the real model
+
+| File | Role |
+|---|---|
+| `quiz_lab.py` | Try the quiz on my own notes, interactively or as a batch, and judge it by hand (see `docs/QUIZ_EVALUATION.md`) |
+| `plan_lab.py` | See, and compare, how notes are planned into ideas. Planning only, so a run takes seconds to minutes |
+| `final_test.py` | Many long files, several runs each: what share of ideas became a passing question |
+| `grader_check.py` | Automatic grader test with answers of known quality |
+
+### Other files
+
+| File | Role |
+|---|---|
 | `devlog.py`, `.gitmessage` | A helper that adds entries to my private development log, and the commit message template. The log itself lives in `devlog/`, which Git ignores |
-| `tests/test_devlog.py`, `tests/test_file_finder.py` | Tests for the log helper and the file search |
-| `Sample_files/` | Sample notes for trying and testing the quiz without using my own, and `expected_ideas.json`, my list of the ideas each file should yield (used to score plans) |
-| `docs/experiments/` | Saved results of planning experiments, so a later session can read what was measured |
-| `tests/test_quiz_checks.py`, `tests/test_quiz_engine.py`, `tests/test_quizlab.py` | Tests. Run with `python -m unittest -v` |
+| `docs/experiments/` | Saved results of experiments, so a later session can read what was measured |
+| `tests/` | One test file per module, for example `tests/test_quiz_engine.py`. They use a scripted fake model and need no Ollama |
 
 New features get their own file and are wired in through `nagbot/app.py`.
 

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from nagbot.core import TARGET, Mode, Nagbot
 from nagbot.brain import handle_reply
+from quiz.manager import QuizError, QuizManager
 from nagbot.sessions import DEFAULT_SESSION_MINUTES, HISTORY_DAYS, Ledger
 
 CONTINUE_MINUTES = 30   # what "keep going" adds when a session runs out
@@ -29,7 +30,7 @@ MAX_OPEN_TASKS = 10     # long-term plans belong on a calendar
 MAX_WATCHED_TASKS = 5   # of those, how many may watch a file
 TOPICS = ("study", "work", "personal")   # "reminder" arrives with reminders
 DEFAULT_TOPIC = "personal"               # the default never searches the web
-PRACTICE_ENABLED = False                 # switched on when quizzes are built
+PRACTICE_ENABLED = True                  # a finished task offers Practice questions
 
 
 def locked(method):
@@ -42,8 +43,10 @@ def locked(method):
 
 
 class NagbotApp:
-    def __init__(self, target: Path = TARGET, ledger: Ledger | None = None):
+    def __init__(self, target: Path = TARGET, ledger: Ledger | None = None,
+                 quizzes: QuizManager | None = None):
         self.lock = threading.RLock()
+        self.quizzes = quizzes or QuizManager()
         self.bot = Nagbot(target)
         self.ledger = ledger or Ledger()
         self.session_id: int | None = None
@@ -178,14 +181,39 @@ class NagbotApp:
         self._sync_watch()
         return f"Removed: {task.title}"
 
-    @locked
-    def request_practice(self, task_id: int, now: datetime | None = None) -> str:
-        task = next((t for t in self.ledger.tasks
-                     if t.id == task_id and t.status == "done"), None)
+    # ---- quizzes ----
+    # None of these hold the app lock while the model works: a quiz answer can take many seconds,
+    # and the heartbeat must keep running. Each takes the lock only for its own short steps.
+    def request_practice(self, task_id: int, notes: str | None = None,
+                         now: datetime | None = None) -> dict:
+        """Start a quiz for a finished task from pasted notes. Returns the new quiz's id."""
+        with self.lock:
+            task = next((t for t in self.ledger.tasks
+                         if t.id == task_id and t.status == "done"), None)
         if task is None:
-            return "Practice questions are only for finished tasks."
-        # The quiz itself arrives in a later step. Until then, say so plainly.
-        return "Practice questions aren't available yet."
+            return {"message": "Practice questions are only for finished tasks."}
+        if not (notes or "").strip():
+            raise QuizError("Paste your notes for this task to get practice questions.")
+        quiz_id = self.quizzes.start(task_id, task.title, notes)
+        return {"message": f"Making questions from your notes for: {task.title}", "quiz_id": quiz_id}
+
+    def quiz_view(self, quiz_id: int) -> dict:
+        return self.quizzes.view(quiz_id)
+
+    def quiz_answer(self, quiz_id: int, text: str, now: datetime | None = None) -> dict:
+        quiz = self.quizzes._get(quiz_id)
+        self.bot.quiz_activity(now or datetime.now(), quiz.task_id)
+        return self.quizzes.answer(quiz_id, text)
+
+    def quiz_summary(self, quiz_id: int, part: int | None = None) -> dict:
+        return self.quizzes.summary(quiz_id, part)
+
+    def quiz_pause(self, now: datetime | None = None) -> str:
+        self.bot.quiz_paused(now or datetime.now())
+        return "Paused. Your place is saved."
+
+    def quiz_follow_up(self, quiz_id: int, kinds=("not_tested",)) -> dict:
+        return {"message": "Making fresh questions.", "quiz_id": self.quizzes.follow_up(quiz_id, kinds)}
 
     @locked
     def complete_task(self, task_id: int, now: datetime | None = None) -> str:
@@ -286,4 +314,6 @@ class NagbotApp:
                 "history": history,
                 "history_days": HISTORY_DAYS,
             },
+            "quizzes": self.quizzes.listing(),
+            "review": self.quizzes.review(),
         }

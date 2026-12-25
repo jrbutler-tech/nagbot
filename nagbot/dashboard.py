@@ -21,7 +21,7 @@ from nagbot import file_finder
 
 PAGE = Path(__file__).with_name("dashboard.html")
 PORT = 8765
-MAX_BODY = 10_000
+MAX_BODY = 150_000         # pasted notes are up to 60,000 characters
 
 
 class BadRequest(Exception):
@@ -84,6 +84,17 @@ def make_handler(app):
             url = urlsplit(self.path)
             if url.path == "/api/state":
                 return self._send(200, app.snapshot())
+            quiz = re.fullmatch(r"/api/quizzes/(\d+)(/summary)?", url.path)
+            if quiz:
+                try:
+                    quiz_id = int(quiz.group(1))
+                    if quiz.group(2):
+                        part = parse_qs(url.query).get("part", [None])[0]
+                        return self._send(200, app.quiz_summary(
+                            quiz_id, int(part) if part else None))
+                    return self._send(200, app.quiz_view(quiz_id))
+                except (BadRequest, ValueError) as err:
+                    return self._send(400, {"error": str(err)})
             if url.path == "/api/find":
                 query = parse_qs(url.query).get("q", [""])[0]
                 matches = file_finder.find_files(
@@ -101,7 +112,8 @@ def make_handler(app):
                 return self._send(400, {"error": str(err)})
             if message is None:
                 return self._send(404, {"error": "Not found."})
-            self._send(200, {"message": message, "state": app.snapshot()})
+            reply = message if isinstance(message, dict) else {"message": message}
+            self._send(200, {**reply, "state": app.snapshot()})
 
         def _route(self, body: dict):
             now = datetime.now()
@@ -143,7 +155,24 @@ def make_handler(app):
                     return app.complete_task(task_id, now)
                 if action == "remove":
                     return app.remove_task(task_id, now)
-                return app.request_practice(task_id, now)
+                notes = body.get("notes")
+                if notes is not None and not isinstance(notes, str):
+                    raise BadRequest("Couldn't read those notes.")
+                return app.request_practice(task_id, notes, now)
+            match = re.fullmatch(r"/api/quizzes/(\d+)/(answer|follow-up)", path)
+            if match:
+                quiz_id, action = int(match.group(1)), match.group(2)
+                if action == "answer":
+                    text = body.get("text")
+                    if not isinstance(text, str):
+                        raise BadRequest("Type an answer first.")
+                    return app.quiz_answer(quiz_id, text, now)
+                kinds = body.get("kinds", ["not_tested"])
+                if not isinstance(kinds, list) or not all(isinstance(k, str) for k in kinds):
+                    raise BadRequest("Couldn't read that request.")
+                return app.quiz_follow_up(quiz_id, kinds)
+            if path == "/api/quizzes/pause":
+                return app.quiz_pause(now)
             return None
 
     return Handler

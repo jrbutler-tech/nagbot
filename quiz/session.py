@@ -21,8 +21,9 @@ finished; `public_view` is the only thing meant for a page.
 import json
 import os
 import tempfile
+import threading
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from quiz import checks as qc
@@ -30,6 +31,8 @@ from quiz import engine
 
 PART_SIZE = 5
 MAX_ATTEMPTS = 3
+RETRY_LIMIT = 2                  # question-making tries per idea across quizzes, then it is let go
+EXPIRY_DAYS = 7                  # days after the last activity (the length is still to be decided, 2d)
 DATA_FILE = Path("~/.nagbot/quizzes.json").expanduser()
 
 NOT_ASKED = "not_asked"          # no question made yet (not in a built part)
@@ -64,6 +67,10 @@ class Quiz:
     parts: list = field(default_factory=list)   # per built part: idea indexes, in note order
     part_no: int = 0              # where the student is
     slot: int = 0
+    title: str = ""               # the task it came from, for the Quizzes list
+    phase: str = "ready"          # planning, building (first part), ready or failed
+    note: str = ""                # why a quiz failed, in words for the student
+    updated: str = ""             # last activity, set on every save
 
     @property
     def parts_total(self) -> int:
@@ -85,6 +92,36 @@ def start_quiz(notes: str, task_id: int | None = None, difficulty: str = "medium
     if store:
         store.save(quiz)
     return quiz
+
+
+def expires(quiz: Quiz) -> str:
+    """When the quiz goes, as an ISO time: EXPIRY_DAYS after its last activity."""
+    last = datetime.fromisoformat(quiz.updated or quiz.created)
+    return (last + timedelta(days=EXPIRY_DAYS)).isoformat(timespec="seconds")
+
+
+def seed_from(quiz: Quiz, kinds=("not_tested",), title: str | None = None, store=None) -> Quiz | None:
+    """A new quiz from some of this quiz's topics, with fresh questions: the not-tested ideas
+    (the next quiz), and/or the failed and shaky ones (a reattempt). An idea no question could be
+    made for is retried until it has had RETRY_LIMIT tries, then it is let go. None if nothing is left."""
+    from quiz import summary as summ    # imported here: quiz.summary imports this module
+    chosen = []
+    for idea in quiz.ideas:
+        kind = summ._kind(idea)
+        if kind not in kinds:
+            continue
+        if idea.status == NO_QUESTION and idea.tries >= RETRY_LIMIT:
+            continue
+        chosen.append(Idea(idea.label, idea.evidence, idea.context,
+                           tries=idea.tries if idea.status == NO_QUESTION else 0))
+    if not chosen:
+        return None
+    now = datetime.now().isoformat(timespec="seconds")
+    seeded = Quiz(store.next_id() if store else 1, quiz.task_id, quiz.difficulty, now, chosen,
+                  engine.spread_order(len(chosen)), title=title or quiz.title, phase="building", updated=now)
+    if store:
+        store.save(seeded)
+    return seeded
 
 
 def _topic(idea: Idea) -> engine.Topic:
@@ -148,7 +185,8 @@ def _current_idea(quiz: Quiz) -> Idea | None:
 def public_view(quiz: Quiz) -> dict:
     """The only view of a quiz meant for a page: no answer and no source sentence."""
     idea = _current_idea(quiz)
-    view = {"quiz_id": quiz.id, "task_id": quiz.task_id, "state": state(quiz),
+    view = {"quiz_id": quiz.id, "task_id": quiz.task_id, "title": quiz.title, "phase": quiz.phase,
+            "note": quiz.note, "state": state(quiz),
             "part": min(quiz.part_no + 1, max(len(quiz.parts), 1)), "parts_total": quiz.parts_total}
     if idea:
         view.update({
@@ -166,7 +204,7 @@ def submit(quiz: Quiz, text: str, llm=None, store=None) -> dict:
     before returning."""
     idea = _current_idea(quiz)
     if idea is None:
-        return {"verdict": "none", "finished": False, "state": state(quiz)}
+        return {"verdict": "none", "finished": False, "quiz_state": state(quiz)}
     q = engine.Question(**idea.question)
     verdict = engine.judge_attempt(q, text, llm)
     if verdict.kind == "unclear":
@@ -188,7 +226,8 @@ def submit(quiz: Quiz, text: str, llm=None, store=None) -> dict:
         if quiz.slot >= len(quiz.parts[quiz.part_no]):
             quiz.part_no, quiz.slot = quiz.part_no + 1, 0
             result["part_complete"] = True
-    result["state"] = state(quiz)
+            result["part_done"] = quiz.part_no          # 1-based number of the part just finished
+    result["quiz_state"] = state(quiz)       # not "state": the dashboard reply already has one
     if store:
         store.save(quiz)
     return result
@@ -206,13 +245,15 @@ class QuizStore:
     def __init__(self, path: Path = DATA_FILE):
         self.path = Path(path)
         self.quizzes: dict[int, Quiz] = {}
+        self.lock = threading.RLock()    # a background build and an answer may save at the same time
         if self.path.exists():
             for raw in json.loads(self.path.read_text()).get("quizzes", []):
                 quiz = _quiz_from_dict(raw)
                 self.quizzes[quiz.id] = quiz
 
     def next_id(self) -> int:
-        return max(self.quizzes, default=0) + 1
+        with self.lock:
+            return max(self.quizzes, default=0) + 1
 
     def get(self, quiz_id: int) -> Quiz | None:
         return self.quizzes.get(quiz_id)
@@ -221,9 +262,11 @@ class QuizStore:
         return list(self.quizzes.values())
 
     def save(self, quiz: Quiz) -> None:
-        self.quizzes[quiz.id] = quiz
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=self.path.parent)
-        with os.fdopen(fd, "w") as f:
-            json.dump({"quizzes": [asdict(q) for q in self.quizzes.values()]}, f, indent=2)
-        os.replace(tmp, self.path)
+        with self.lock:
+            quiz.updated = datetime.now().isoformat(timespec="seconds")
+            self.quizzes[quiz.id] = quiz
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=self.path.parent)
+            with os.fdopen(fd, "w") as f:
+                json.dump({"quizzes": [asdict(q) for q in self.quizzes.values()]}, f, indent=2)
+            os.replace(tmp, self.path)

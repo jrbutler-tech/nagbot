@@ -26,6 +26,7 @@ TARGET = Path("~/Google Drive/My Drive/GoodNotes").expanduser()
 LADDER = [20, 15, 10, 8]
 NAG_INTERVAL = 8           # Nagging: always this many minutes
 START_GRACE = 15           # minutes before the first check when a session starts
+QUIZ_BUSY_MINUTES = 5      # a quiz answer or page view counts as work for this long
 POLL_SECONDS = 15          # how often the loop wakes up
 # ------------------------------------------------------
 
@@ -64,6 +65,9 @@ class Nagbot:
         # Hooks the app can set. Both are optional.
         self.on_progress = None       # called with (minutes, task id or None)
         self.on_session_end = None    # called with `now` when the session runs out
+        # While a quiz is open, answering counts as work, so Nagbot stays quiet.
+        self.busy_until: datetime | None = None
+        self.busy_task: int | None = None
         self.lock = threading.Lock()
 
     # ---- sensing ----
@@ -171,6 +175,16 @@ class Nagbot:
                 notify("Break's over. Get ready to work.")
             return False
 
+        if self.busy_until is not None:
+            if now < self.busy_until:
+                # Quiz time is study time: credit it, and start the ladder fresh.
+                if self.on_progress:
+                    minutes = (now - self.last_credit).total_seconds() / 60
+                    self.on_progress(min(minutes, LADDER[0]), self.busy_task)
+                self._enter_working(now, first_check_in=LADDER[0])
+                return False
+            self.busy_until = None
+
         if now < self.next_check:
             return False
 
@@ -219,6 +233,20 @@ class Nagbot:
             self.session_end = now + timedelta(minutes=minutes)
             self._enter_working(now, first_check_in=START_GRACE)
         notify(f"Work time! {minutes} minutes. Get started.")
+
+    def quiz_activity(self, now: datetime, task_id: int | None = None) -> None:
+        """The student is answering a quiz: no nagging for the next few minutes."""
+        with self.lock:
+            self.busy_until = now + timedelta(minutes=QUIZ_BUSY_MINUTES)
+            self.busy_task = task_id
+
+    def quiz_paused(self, now: datetime) -> None:
+        """The student paused: nagging goes back to the normal ladder, starting fresh."""
+        with self.lock:
+            was_busy = self.busy_until is not None
+            self.busy_until = None
+            if was_busy and self.mode in (Mode.WORKING, Mode.NAGGING):
+                self._enter_working(now, first_check_in=LADDER[0])
 
     def end_session(self, now: datetime) -> None:
         with self.lock:

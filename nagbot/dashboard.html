@@ -322,6 +322,85 @@
       padding: 4px 10px;
     }
 
+    /* ---- quizzes ---- */
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font: inherit;
+      resize: vertical;
+    }
+
+    #player label {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    #q-text {
+      font-size: 17px;
+      font-weight: 600;
+      margin: 8px 0;
+    }
+
+    #q-hints,
+    .groups ul {
+      margin: 6px 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+
+    .groups h3 {
+      font-size: 14px;
+      margin: 16px 0 2px;
+    }
+
+    .groups .src {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    #q-feedback.good {
+      color: var(--ok);
+    }
+
+    #q-feedback.bad {
+      color: var(--alert);
+    }
+
+    .review-group {
+      margin-top: 14px;
+    }
+
+    .review-group h3 {
+      font-size: 14px;
+      margin: 0 0 4px;
+    }
+
+    .chip {
+      display: inline-block;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 0 8px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+
+    .chip.failed {
+      color: var(--alert);
+      border-color: var(--alert);
+    }
+
+    .chip.shaky {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
     #history-note {
       margin: 10px 0 0;
     }
@@ -517,6 +596,37 @@
       <p id="note" role="status" aria-live="polite"></p>
     </section>
 
+    <section id="player" hidden aria-labelledby="player-h">
+      <h2 id="player-h">Practice</h2>
+      <p class="week-hint" id="player-meta"></p>
+      <div id="notes-box" hidden>
+        <label for="notes-text">Paste your notes for this task</label>
+        <textarea id="notes-text" rows="8" maxlength="60000"
+          placeholder="Paste the notes you studied. Questions are made only from this text."></textarea>
+        <div class="row">
+          <button class="btn" type="button" id="notes-go">Make questions</button>
+          <button class="btn quiet" type="button" id="notes-cancel">Cancel</button>
+        </div>
+      </div>
+      <p id="player-wait" role="status" hidden></p>
+      <div id="question-box" hidden>
+        <p id="q-text"></p>
+        <ul id="q-hints"></ul>
+        <form id="answer-form">
+          <label for="answer-text">Your answer</label>
+          <textarea id="answer-text" rows="3" maxlength="2000"></textarea>
+          <div class="row">
+            <button class="btn" type="submit" id="answer-go">Check answer</button>
+            <button class="btn quiet" type="button" id="pause">Pause</button>
+          </div>
+        </form>
+        <p id="q-feedback" role="status"></p>
+        <div class="row"><button class="btn" type="button" id="q-next" hidden>Next</button></div>
+      </div>
+      <div id="summary-box" class="groups" hidden></div>
+      <div class="row" id="player-actions" hidden></div>
+    </section>
+
     <section aria-labelledby="week-h">
       <h2 id="week-h">This week</h2>
       <div id="ruler-wrap" hidden>
@@ -574,6 +684,18 @@
         <p class="week-hint" id="history-note"></p>
         <ul class="tasks finished" id="done-tasks"></ul>
       </details>
+    </section>
+    <section aria-labelledby="quizzes-h">
+      <h2 id="quizzes-h">Quizzes</h2>
+      <ul class="tasks" id="quiz-list"></ul>
+      <p class="empty" id="no-quizzes">Finish a task, then open History and choose Practice questions to make a quiz
+        from your notes. You can pause any time and come back.</p>
+    </section>
+
+    <section aria-labelledby="review-h" id="review-section" hidden>
+      <h2 id="review-h">Review</h2>
+      <p class="week-hint">Topics to go back over. They are deleted with their quiz.</p>
+      <div id="review-list"></div>
     </section>
   </main>
 
@@ -663,6 +785,8 @@
         }
         renderWeek();
         renderTasks();
+        renderQuizzes();
+        renderReview();
       }
 
       function tickClock() {
@@ -794,11 +918,326 @@
             practice.type = "button";
             practice.className = "btn quiet practice";
             practice.textContent = "Practice questions";
-            practice.addEventListener( "click", () => act( `/api/tasks/${item.id}/practice` ) );
+            practice.addEventListener( "click", () => openNotes( item ) );
             li.append( practice );
           }
           return li;
         } ) );
+      }
+
+      // ---- quizzes ----
+      const KIND_LABELS = {
+        failed: "Failed", shaky: "May need a little more review", not_tested: "Not tested yet",
+      };
+      let player = { quizId: null, taskId: null, title: "", timer: null };
+      let quizSignature = "";
+
+      function days( iso ) {
+        const left = Math.ceil( ( new Date( iso ) - Date.now() ) / 86400000 );
+        return left <= 1 ? "goes tomorrow or sooner" : `goes in ${left} days`;
+      }
+
+      function renderQuizzes() {
+        const quizzes = state.quizzes || [];
+        const signature = JSON.stringify( quizzes );
+        $( "no-quizzes" ).hidden = quizzes.length !== 0;
+        if ( signature === quizSignature ) return;
+        quizSignature = signature;
+        $( "quiz-list" ).replaceChildren( ...quizzes.map( ( q ) => {
+          const li = document.createElement( "li" );
+          const title = document.createElement( "span" );
+          title.className = "title";
+          title.textContent = q.title || "Quiz";
+          const meta = document.createElement( "span" );
+          meta.className = "meta";
+          const bits = [q.phase === "failed" ? q.note : q.status];
+          if ( q.questions ) bits.push( `${q.answered} of ${q.questions} questions answered` );
+          bits.push( days( q.expires ) );
+          meta.textContent = bits.join( ", " );
+          const text = document.createElement( "span" );
+          text.append( title, meta );
+          li.append( text );
+          if ( q.phase !== "failed" ) {
+            const open = document.createElement( "button" );
+            open.type = "button";
+            open.className = "btn quiet practice";
+            open.textContent = q.status === "Done" ? "See results" : q.status === "Not started" ? "Start" : "Continue";
+            open.setAttribute( "aria-label", `${open.textContent}: ${q.title}` );
+            open.addEventListener( "click", () => openQuiz( q.id ) );
+            li.append( open );
+          }
+          return li;
+        } ) );
+      }
+
+      function renderReview() {
+        const topics = state.review || [];
+        $( "review-section" ).hidden = topics.length === 0;
+        const byQuiz = new Map();
+        for ( const t of topics ) {
+          if ( !byQuiz.has( t.quiz_id ) ) byQuiz.set( t.quiz_id, { title: t.quiz_title, items: [] } );
+          byQuiz.get( t.quiz_id ).items.push( t );
+        }
+        const groups = [...byQuiz].map( ( [id, group] ) => {
+          const box = document.createElement( "div" );
+          box.className = "review-group";
+          const heading = document.createElement( "h3" );
+          heading.textContent = group.title;
+          const list = document.createElement( "ul" );
+          list.className = "tasks";
+          for ( const t of group.items ) {
+            const li = document.createElement( "li" );
+            const chip = document.createElement( "span" );
+            chip.className = `chip ${t.kind === "not_tested" ? "" : t.kind}`;
+            chip.textContent = KIND_LABELS[t.kind];
+            const title = document.createElement( "span" );
+            title.className = "title";
+            title.textContent = t.label;
+            const meta = document.createElement( "span" );
+            meta.className = "meta";
+            meta.textContent = t.source ? `From your notes: ${t.source}` : ( t.reason || "" );
+            const text = document.createElement( "span" );
+            text.append( chip, title, meta );
+            li.append( text );
+            list.append( li );
+          }
+          box.append( heading, list );
+          const row = document.createElement( "div" );
+          row.className = "row";
+          const hasReview = group.items.some( ( t ) => t.kind !== "not_tested" );
+          const hasUntested = group.items.some( ( t ) => t.kind === "not_tested" );
+          if ( hasReview ) row.append( followUpButton( id, ["failed", "shaky"], "Reattempt these topics" ) );
+          if ( hasUntested ) row.append( followUpButton( id, ["not_tested"], "Quiz me on the untested topics" ) );
+          box.append( row );
+          return box;
+        } );
+        $( "review-list" ).replaceChildren( ...groups );
+      }
+
+      function followUpButton( quizId, kinds, label ) {
+        const button = document.createElement( "button" );
+        button.type = "button";
+        button.className = "btn quiet";
+        button.textContent = label;
+        button.addEventListener( "click", async () => {
+          try {
+            const data = await api( `/api/quizzes/${quizId}/follow-up`, { kinds } );
+            apply( data.state );
+            openQuiz( data.quiz_id );
+          } catch ( err ) { note( err.message, true ); }
+        } );
+        return button;
+      }
+
+      // ---- the practice panel ----
+      function showPlayer( parts ) {
+        $( "player" ).hidden = false;
+        for ( const id of ["notes-box", "player-wait", "question-box", "summary-box", "player-actions"] ) {
+          $( id ).hidden = !parts.includes( id );
+        }
+        $( "player" ).scrollIntoView( { block: "nearest" } );
+      }
+
+      function closePlayer() {
+        clearTimeout( player.timer );
+        player = { quizId: null, taskId: null, title: "", timer: null };
+        $( "player" ).hidden = true;
+      }
+
+      function openNotes( task ) {
+        clearTimeout( player.timer );
+        player = { quizId: null, taskId: task.id, title: task.title, timer: null };
+        $( "player-meta" ).textContent = task.title;
+        $( "notes-text" ).value = "";
+        showPlayer( ["notes-box"] );
+        $( "notes-text" ).focus();
+      }
+
+      $( "notes-cancel" ).addEventListener( "click", closePlayer );
+      $( "notes-go" ).addEventListener( "click", async () => {
+        const notes = $( "notes-text" ).value;
+        try {
+          const data = await api( `/api/tasks/${player.taskId}/practice`, { notes } );
+          apply( data.state );
+          if ( data.quiz_id ) openQuiz( data.quiz_id ); else note( data.message );
+        } catch ( err ) { note( err.message, true ); }
+      } );
+
+      async function openQuiz( id ) {
+        clearTimeout( player.timer );
+        player.quizId = id;
+        await refreshQuiz();
+      }
+
+      async function refreshQuiz() {
+        if ( player.quizId === null ) return;
+        let view;
+        try { view = await api( `/api/quizzes/${player.quizId}` ); }
+        catch ( err ) { note( err.message, true ); return closePlayer(); }
+        $( "player-meta" ).textContent = view.title || "";
+        const wait = ( text ) => {
+          $( "player-wait" ).textContent = text;
+          showPlayer( ["player-wait", "player-actions"] );
+          actions( [["Close", closePlayer]] );
+          player.timer = setTimeout( refreshQuiz, 3000 );
+        };
+        if ( view.phase === "planning" || view.phase === "building" ) {
+          return wait( "Reading your notes and making questions. This can take a few minutes, and you can close this and come back from Quizzes." );
+        }
+        if ( view.phase === "failed" ) {
+          showPlayer( ["player-wait", "player-actions"] );
+          $( "player-wait" ).textContent = view.note;
+          return actions( [["Close", closePlayer]] );
+        }
+        if ( view.state === "needs_build" ) return wait( "Getting the next part ready..." );
+        if ( view.state === "done" ) return showSummary( null, true );
+        showQuestion( view );
+      }
+
+      function actions( list ) {
+        $( "player-actions" ).replaceChildren( ...list.map( ( [label, handler, quiet] ) => {
+          const b = document.createElement( "button" );
+          b.type = "button";
+          b.className = quiet === false ? "btn" : "btn quiet";
+          b.textContent = label;
+          b.addEventListener( "click", handler );
+          return b;
+        } ) );
+      }
+
+      function showQuestion( view ) {
+        showPlayer( ["question-box"] );
+        $( "player-meta" ).textContent =
+          `${view.title}, part ${view.part} of ${view.parts_total}, question ${view.number} of ${view.of}`;
+        $( "q-text" ).textContent = view.question;
+        $( "q-hints" ).replaceChildren( ...view.hints.map( ( h ) => {
+          const li = document.createElement( "li" );
+          li.textContent = `Hint: ${h}`;
+          return li;
+        } ) );
+        $( "answer-text" ).value = "";
+        $( "answer-text" ).disabled = false;
+        $( "answer-go" ).disabled = false;
+        $( "q-feedback" ).textContent = `${view.attempts_left} ${view.attempts_left === 1 ? "attempt" : "attempts"} left.`;
+        $( "q-feedback" ).className = "";
+        $( "q-next" ).hidden = true;
+        $( "answer-text" ).focus();
+      }
+
+      $( "answer-form" ).addEventListener( "submit", async ( e ) => {
+        e.preventDefault();
+        const text = $( "answer-text" ).value.trim();
+        if ( !text ) return;
+        $( "answer-go" ).disabled = true;
+        $( "q-feedback" ).textContent = "Checking...";
+        $( "q-feedback" ).className = "";
+        let result;
+        try { result = await api( `/api/quizzes/${player.quizId}/answer`, { text } ); }
+        catch ( err ) {
+          $( "answer-go" ).disabled = false;
+          $( "q-feedback" ).textContent = err.message;
+          $( "q-feedback" ).className = "bad";
+          return;
+        }
+        apply( result.state );
+        const feedback = $( "q-feedback" );
+        if ( result.verdict === "unclear" ) {
+          $( "answer-go" ).disabled = false;
+          feedback.textContent = "I couldn't check that one. It didn't use up an attempt, so try again.";
+          return;
+        }
+        if ( result.hint ) {
+          const li = document.createElement( "li" );
+          li.textContent = `Hint: ${result.hint}`;
+          $( "q-hints" ).append( li );
+        }
+        if ( result.verdict === "correct" ) {
+          feedback.textContent = `Correct. From your notes: ${result.source}`;
+          feedback.className = "good";
+        } else if ( result.finished ) {
+          feedback.textContent = `That was your last attempt. From your notes: ${result.source}`;
+          feedback.className = "bad";
+        } else {
+          const left = result.attempts_left;
+          feedback.textContent = `${result.verdict === "partial" ? "Partly there." : "Not quite."} ${left} ${left === 1 ? "attempt" : "attempts"} left.`;
+          feedback.className = "bad";
+          $( "answer-go" ).disabled = false;
+          $( "answer-text" ).focus();
+        }
+        if ( result.finished ) {
+          $( "answer-text" ).disabled = true;
+          $( "answer-go" ).disabled = true;
+          const next = $( "q-next" );
+          next.hidden = false;
+          next.textContent = result.part_complete ? "See how this part went" : "Next question";
+          next.onclick = result.part_complete
+            ? () => result.quiz_state === "done" ? showSummary( null, true ) : showSummary( result.part_done, false )
+            : () => refreshQuiz();
+          next.focus();
+        }
+      } );
+
+      $( "pause" ).addEventListener( "click", async () => {
+        try { const data = await api( "/api/quizzes/pause", {} ); apply( data.state ); note( data.message ); }
+        catch ( err ) { note( err.message, true ); }
+        closePlayer();
+      } );
+
+      async function showSummary( part, over ) {
+        let data;
+        try { data = await api( `/api/quizzes/${player.quizId}/summary${part ? `?part=${part}` : ""}` ); }
+        catch ( err ) { note( err.message, true ); return closePlayer(); }
+        const groups = [
+          ["passed", "Passed"], ["shaky", "May need a little more review"],
+          ["failed", "Failed"], ["not_tested", "Not tested"],
+        ];
+        $( "player-meta" ).textContent = data.title || player.title;
+        const box = $( "summary-box" );
+        const title = document.createElement( "p" );
+        title.className = "week-hint";
+        title.textContent = over ? "All done. Here is how it went."
+          : `Part ${data.part} of ${data.parts_total} finished.`;
+        const parts = [title];
+        for ( const [key, label] of groups ) {
+          const items = data[key];
+          if ( !items.length ) continue;
+          const h = document.createElement( "h3" );
+          h.textContent = `${label} (${items.length})`;
+          const ul = document.createElement( "ul" );
+          for ( const item of items ) {
+            const li = document.createElement( "li" );
+            li.textContent = item.label + ( item.attempts ? ` (attempt ${item.attempts})` : "" );
+            const detail = item.source ? `From your notes: ${item.source}` : item.reason;
+            if ( detail ) {
+              const small = document.createElement( "span" );
+              small.className = "src";
+              small.textContent = detail;
+              li.append( small );
+            }
+            ul.append( li );
+          }
+          parts.push( h, ul );
+        }
+        box.replaceChildren( ...parts );
+        showPlayer( ["summary-box", "player-actions"] );
+        const row = [];
+        if ( !over ) row.push( ["Continue", () => refreshQuiz(), false] );
+        if ( data.counts.failed + data.counts.shaky > 0 && over ) {
+          row.push( ["Reattempt these topics", () => followUp( ["failed", "shaky"] )] );
+        }
+        if ( data.counts.not_tested > 0 && over ) {
+          row.push( ["Quiz me on the untested topics", () => followUp( ["not_tested"] )] );
+        }
+        row.push( ["Close", closePlayer] );
+        actions( row );
+      }
+
+      async function followUp( kinds ) {
+        try {
+          const data = await api( `/api/quizzes/${player.quizId}/follow-up`, { kinds } );
+          apply( data.state );
+          openQuiz( data.quiz_id );
+        } catch ( err ) { note( err.message, true ); }
       }
 
       // ---- wiring ----

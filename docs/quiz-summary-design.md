@@ -32,6 +32,15 @@ Four groups, for the topics in that part:
 
 **Review list order:** failed first, then shaky passes, then not tested.
 
+## Decisions made while building 2c
+
+- **On-screen summaries never show a not-tested topic's source sentence**, even when the quiz is done, because those topics seed the next quiz and the sentence contains the answer. Only the text export (2d) shows them. `summarize(final=True)` exists for that export.
+- **One part is built ahead, never more.** While the student answers part 1, part 2 is made in the background; part 3 starts when they reach part 2. This keeps the local model free for grading.
+- **Review lists only quizzes with at least one answered question.** A quiz not yet started has no review topics.
+- **Answering counts as work.** Each answer keeps Nagbot quiet for 5 minutes and credits the time to the task. Pausing, or walking away for 5 minutes, brings the normal check-ins back on a fresh 20-minute ladder.
+- **Where notes come from for now:** pasted into the Practice panel (the file reader is roadmap item 5).
+- **Expiry** is 7 days after the quiz's last activity (still to be confirmed, see 2d).
+
 ## The Quizzes section
 
 Lists every open quiz with: the task it came from, status (not started, in progress, Part 2 of 5, done), and when it expires. Opening a quiz resumes it.

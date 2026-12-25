@@ -52,19 +52,23 @@ The final test's success rate is **questions that passed every check divided by 
 | Grader check (automatic) after grading was made model-only | Right answers marked correct 267 of 267. Wrong, negated, flipped-word and cheating answers marked correct 0 of 156 (120 in the 3-file run, 36 flipped-word cases in the stored run). | Before the fix a keyword list was marked correct 13 of 24 times. Half-right and own-wording answers untested. |
 | Blind-solve A/B, 4 files x 3 runs | Old overlap check 120 of 150 (80%); model-always-judges 114 of 150 (76%). | Difference is within run noise (about 4 points on 150 ideas). Both arms were under the earlier 85%, so that earlier figure was a good stretch. |
 
+## Checking screens
+
+The dashboard has no automated browser tests. Screens are checked by hand: a throwaway script (kept outside the repository) starts the real dashboard with a pretend model, so the quiz screens can be driven in a browser without Ollama. Doing this found a real bug that the unit tests had missed: the answer reply's `state` key was overwritten by the dashboard snapshot, so the page could not tell when a quiz was done. It also showed that a finished quiz was displaying the source sentences of topics that would be asked next. Both are fixed and now have tests.
+
 ## What is not tested
 
 - **A person's view of question quality.** Nobody has marked the questions in `final-test-questions.md` yet. The 88% is a measure of checks passed. A sample of about 30 questions across files should be judged by hand.
 - **The fact checker's vetoes.** Their reasons are recorded but nobody has read them to see whether they were right.
 - **Half-right answers, synonyms and a student's own wording** in the grader (needs `tools/quiz_lab.py --grade --test-grader`).
-- **The dashboard quiz screens** (not built yet; see roadmap items 2c and 2d), the menu bar app, and real Spotlight search.
+- **The dashboard quiz screens with the real model** (they were driven only with a pretend model), automated browser tests, the menu bar app, and real Spotlight search.
 - **More than 3 to 4 runs per file.** Confidence intervals are wide; with 150 ideas per arm, a 4-point difference cannot be told from noise.
 - **Other models and larger contexts.** Everything above is `qwen3.5:4b` at 4096 tokens.
 
 ## Reproducing a run
 
 ```bash
-python -m unittest                                    # all unit tests, no model
+python -m unittest                                    # all unit tests (the tests/ folder), no model
 python -m tools.plan_lab --compare --repeat 3 --report docs/experiments/plan-strategy.md
 python -m tools.final_test Sample_files/sample_long*.txt --runs 2 --batch 10
 python -m tools.grader_check Sample_files/sample_long_chem.txt Sample_files/sample_long_physics.txt --batch 8

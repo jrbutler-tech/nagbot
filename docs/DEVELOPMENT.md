@@ -1,6 +1,6 @@
 # Development
 
-How to work on Nagbot: environment, tests, commits, and the private log.
+How to work on Nagbot: environment, tests, commits, and the private log. Looking for where something lives, or chasing a symptom? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## Environment
 

@@ -35,19 +35,19 @@ What it deliberately is not:
 | File | Role |
 |---|---|
 | `nagbot/menu.py` | Menu bar front end (`rumps`). Shows state and forwards clicks. No logic |
-| `nagbot/app.py` | The coordinator. Owns the one `Nagbot` and one `Ledger`. Every action is thread-safe and returns a message for the user |
-| `nagbot/core.py` | The state machine: modes, session timer, check ladder, watching files, following the focus |
+| `nagbot/app.py` | The coordinator. Owns the one `Nagbot`, one `Ledger` and one `QuizManager`. Every action is thread-safe and returns a message for the user. Quiz calls do not hold its lock while the model works |
+| `nagbot/core.py` | The state machine: modes, session timer, check ladder, watching files, following the focus, quiet while a quiz is answered |
 | `nagbot/sessions.py` | The ledger: tasks, sessions, weekly plan, credited hours, History and its purge |
 | `nagbot/file_finder.py` | Finds a file by name across iCloud Drive, Google Drive, and OneDrive |
 | `nagbot/brain.py` | Reply box: turns a typed sentence into one validated action using the local model |
-| `nagbot/dashboard.py`, `nagbot/dashboard.html` | A local web server with a small JSON API, and the page it serves |
+| `nagbot/dashboard.py`, `nagbot/dashboard.html` | A local web server with a small JSON API (including the quiz routes), and the page it serves |
 | `quiz/checks.py` | Rule-based quiz checks: no model, no network |
-| `quiz/engine.py` | Planner, Question Creator, fact-checking Evaluator, Verifier, Prober, and the review list |
+| `quiz/engine.py` | Planner, Question Creator, fact-checking Evaluator, grader, Prober, and the review items |
 | `quiz/llm.py` | The one place that calls the local model and returns JSON |
-| `tools/quiz_lab.py` | Terminal tool to try and measure the quiz |
-| `tools/plan_lab.py` | Terminal tool to see and compare how notes are planned (planning only). Results are saved in `docs/experiments/` |
+| `quiz/session.py`, `quiz/summary.py`, `quiz/manager.py` | The pausable quiz (parts of 5), its summary and review list, and the manager the dashboard talks to. See [quiz-summary-design.md](quiz-summary-design.md) |
+| `tools/quiz_lab.py`, `tools/plan_lab.py`, `tools/final_test.py`, `tools/grader_check.py` | Terminal tools to try and measure the quiz with the real model. Results are saved in `docs/experiments/` |
 | `devlog.py`, `.gitmessage` | Helper for the private development log, and the commit message template |
-| `test_*.py`, `Sample_files/` | The tests, and sample notes for trying the quiz (with `expected_ideas.json`, the ideas each file should yield) |
+| `tests/`, `Sample_files/` | The tests, and sample notes for trying the quiz (with `expected_ideas.json`, the ideas each file should yield) |
 
 New features get their own file and are wired in through `nagbot/app.py`.
 
